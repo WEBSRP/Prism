@@ -1,0 +1,3 @@
+The bundled starter collection was written for Prism and is distributed with the project.
+A local edition can use quotes.local.json in this directory to keep a separate collection.
+The previous development collection was curated from https://github.com/quotable-io/data.

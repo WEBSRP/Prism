@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Prism
+GenericName=Desktop Widget Gallery
+Comment=Add and customize desktop widgets
+Exec=gjs -m /usr/share/gnome-shell/extensions/prism@local.widgetkit/gallery.js
+TryExec=gjs
+Icon=local.widgetkit.Prism
+Categories=Settings;DesktopSettings;
+Keywords=widgets;gallery;desktop;layout;
+OnlyShowIn=GNOME;
+Terminal=false
+StartupNotify=true

@@ -1,0 +1,11 @@
+{
+  "uuid": "prism@local.widgetkit",
+  "name": "Prism",
+  "description": "Native desktop widgets for GNOME Shell. Includes music, calendar, reminders, notes, quotes, clock, coding agents and infrastructure monitoring. Optional Clipboard History reads clipboard copies after you enable it and keeps up to ten entries in memory.",
+  "shell-version": [
+    "48"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.prism",
+  "version": 12,
+  "url": "https://github.com/WEBSRP/Widget-Kit"
+}

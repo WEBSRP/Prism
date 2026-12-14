@@ -1,0 +1,92 @@
+// The only clipboard touched here is the isolated compositor's selection.
+import St from 'gi://St';
+import GLib from 'gi://GLib';
+import { sleep } from 'resource:///org/gnome/shell/ui/scripting.js';
+
+export async function checkClipboard(engine, click, controlPoint, assert) {
+  if (GLib.getenv('WAYLAND_DISPLAY') !== 'prism-smoke' || GLib.getenv('GSETTINGS_BACKEND') !== 'keyfile')
+    throw Error('Private compositor required');
+  engine.change(items => items.push({kind: 'clipboard', id: 'clips', x: 750, y: 12}));
+  const card = engine.cards.get('clips');
+  await sleep(200);
+  assert(!engine.clipboard, 'Clipboard capture must be opt-in');
+  await click(...await controlPoint(card, 'Enable history'));
+  await sleep(180);
+  const service = engine.clipboard;
+  assert(service?.scope?.active, 'Clipboard watcher attached');
+  const clipboard = St.Clipboard.get_default();
+  const type = St.ClipboardType.CLIPBOARD;
+  const send = async text => {
+    clipboard.set_text(type, text);
+    await sleep(100);
+  };
+  const getText = () => new Promise(resolve => clipboard.get_text(type, (_clipboard, value) => resolve(value)));
+  const sample = 'function sample() {\n\treturn true;\n}\n';
+  clipboard.set_text(St.ClipboardType.PRIMARY, 'Selected text only');
+  await send('x'.repeat(65537));
+  assert(service.history.items.length === 0, 'Ignore primary selection and oversize data');
+  await send(sample);
+  const rows = service.history.items;
+  assert(rows.length === 1 && rows[0].text === sample && rows[0].code, 'Code captured exactly, events ' + service.sequence);
+  await send('Second item');
+  await click(...await controlPoint(card, 'Copy item 2'));
+  await sleep(100);
+  assert((await getText()) === sample && rows.length === 2 && rows[1].text === sample, 'Re-copy preserves position and tabs');
+  await click(...await controlPoint(card, 'Mark confidential 2'));
+  assert(rows[1].locked, 'Manual confidentiality');
+  await send('123456');
+  assert(rows[0].locked, 'Automatic OTP masking');
+  let attempts = 0;
+  service.authorize = async () => { attempts++; return false; };
+  await click(...await controlPoint(card, 'Copy item 2'));
+  await click(...await controlPoint(card, 'Copy item 1'));
+  assert(attempts === 1 && await getText() === 'Second item', 'Denied copy cannot change clipboard');
+  service.authorize = async () => true;
+  await click(...await controlPoint(card, 'Unlock item 1'));
+  assert(card.clipGrant?.until > GLib.get_monotonic_time(), 'Per-item temporary access');
+  await click(...await controlPoint(card, 'Copy item 1'));
+  assert((await getText()) === '123456' && !card.clipGrant && rows[0].locked, 'Copy relocks');
+  const demo = new GLib.Bytes(GLib.base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+  clipboard.set_content(type, 'image/png', demo);
+  await sleep(150);
+  assert(rows[0].bytes?.equal(demo), 'PNG bytes preserved');
+  await send('After image');
+  await click(...await controlPoint(card, 'Copy item 2'));
+  await sleep(100);
+  assert(rows[1].bytes?.equal(demo) && rows[0].text === 'After image', 'Copy PNG without moving');
+  engine.settings.set_boolean('clipboard-mask-all', true);
+  await send('Now private');
+  assert(rows.every(item => item.locked), 'Mask all protects both existing and future copies');
+  engine.settings.set_boolean('clipboard-mask-all', false);
+  let resolve;
+  service.authorize = () => new Promise(finish => { resolve = finish; });
+  await click(...await controlPoint(card, 'Unlock item 1'));
+  card.suspend();
+  resolve(true);
+  await sleep(60);
+  assert(!card.clipGrant, 'Late authorization after hiding cannot reveal an item');
+  await send('While covered');
+  assert(rows[0].text === 'While covered', 'Copies while covered');
+  await card.resume();
+  engine.sleep = true;
+  engine.sync();
+  await send('While asleep');
+  assert(rows[0].text === 'While covered' && !service.scope, 'Sleep suspends capture');
+  engine.sleep = false;
+  engine.sync();
+  for (let i = 0; i < 11; i++) await send('Example ' + i);
+  assert(rows.length === 10 && rows[0].text === 'Example 10' && rows[9].text === 'Example 1', 'Rolling ten');
+  for (let i = 0; i < 9; i++) {
+    const next = card.frame.header.get_children().find(a => a.accessible_name === 'Next copies');
+    if (!next?.reactive) break;
+    await click(...await controlPoint(card, 'Next copies'));
+  }
+  await click(...await controlPoint(card, 'Copy item 10'));
+  assert(await getText() === 'Example 1' && rows[9].text === 'Example 1', 'Oldest copy remains accessible by paging');
+  await click(...await controlPoint(card, 'Previous copies'));
+  assert(!engine.settings.get_string('content').includes('Example 10'), 'Copies never persist');
+  engine.settings.set_boolean('clipboard-enabled', false);
+  assert(!engine.clipboard && !rows.length && !service.scope, 'Revocation clears clipboard history');
+  engine.change(items => items.splice(items.findIndex(i => i.id === 'clips'), 1));
+  console.log('Prism clipboard tests passed');
+}

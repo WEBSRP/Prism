@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#343558"/>
+      <stop offset="1" stop-color="#18182c"/>
+    </linearGradient>
+    <linearGradient id="left" x2=".7" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#e7eeff"/>
+      <stop offset=".55" stop-color="#9ddcff"/>
+      <stop offset="1" stop-color="#63acdd"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="#a384e7"/>
+      <stop offset="1" stop-color="#ffd1e2"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="10" width="112" height="112" rx="26" fill="#141426"/>
+  <rect x="8" y="6" width="112" height="112" rx="26" fill="url(#tile)"/>
+  <path d="M64 23 23 86 61 76Z" fill="url(#left)"/>
+  <path d="m64 23 42 62-45-9Z" fill="url(#right)"/>
+  <path d="m23 86 38-10 45 9-43 15Z" fill="#7d81cc"/>
+  <path d="m23 86 40 14-2-24Z" fill="#9ed5ed"/>
+  <path d="m64 24-3 52 44 9" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

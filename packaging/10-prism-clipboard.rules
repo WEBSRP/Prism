@@ -1,0 +1,9 @@
+// This action grants no command execution or system privileges.
+polkit.addAdminRule(function(action, subject) {
+    if (action.id === "local.widgetkit.prism.reveal-clipboard")
+        return ["unix-user:root"];
+});
+polkit.addRule(function(action, subject) {
+    if (action.id === "local.widgetkit.prism.reveal-clipboard" && subject.local && subject.active)
+        return polkit.Result.AUTH_ADMIN;
+});

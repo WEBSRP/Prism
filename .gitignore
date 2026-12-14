@@ -1,0 +1,49 @@
+# Build products, compiled schemas and local test captures
+/dist/
+/build/
+gschemas.compiled
+*.deb
+*.zip
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.venv/
+node_modules/
+
+# Machine-local paths, agents and editor state
+*.local.md
+/.agents/
+/.codex/
+/.claude/
+/.gemini/
+/.cursor/
+/.idea/
+/.vscode/
+*.swp
+*~
+.DS_Store
+
+# Private settings, backups and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+secrets.json
+/backups/
+/settings.ini
+/activity.json
+/prism-configuration*.json
+/prism-backup*.json
+/prism-layout*.json
+*.bak
+
+# Optional private quote collection
+/extension/assets/quotes.local.json

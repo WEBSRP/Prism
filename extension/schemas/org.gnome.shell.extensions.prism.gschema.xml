@@ -1,0 +1,22 @@
+<schemalist><schema id="org.gnome.shell.extensions.prism" path="/org/gnome/shell/extensions/prism/">
+<key name="layout" type="s"><default>''</default></key>
+<key name="content" type="s"><default>'{}'</default></key>
+<key name="targets" type="s"><default>'{}'</default></key>
+<key name="presets" type="s"><default>'{}'</default></key>
+<key name="theme" type="s"><default>'Vibrant'</default></key>
+<key name="automatic-power" type="b"><default>true</default></key>
+<key name="profile" type="s"><default>'Balanced'</default></key>
+<key name="edit" type="b"><default>false</default></key>
+<key name="selection" type="s"><default>''</default></key>
+<key name="grid" type="i"><range min="0" max="128"/><default>16</default></key>
+<key name="margin" type="i"><range min="0" max="96"/><default>16</default></key>
+<key name="locked" type="b"><default>false</default></key>
+<key name="remote-art" type="b"><default>false</default></key>
+<key name="agents-enabled" type="b"><default>false</default></key>
+<key name="visualizer" type="b"><default>false</default></key>
+<key name="notifications" type="b"><default>false</default></key>
+<key name="swap" type="b"><default>false</default></key>
+<key name="wallpaper-tint" type="b"><default>false</default></key>
+<key name="clipboard-enabled" type="b"><default>false</default></key>
+<key name="clipboard-mask-all" type="b"><default>false</default></key>
+</schema></schemalist>

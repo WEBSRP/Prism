@@ -1,0 +1,30 @@
+# Architecture
+The GNOME Applications entry launches a single-instance GJS/Libadwaita application on demand. It loads the extension's bundled settings schema and shares the gallery implementation with GNOME's preferences service. A fresh installation can open and save settings before Shell discovers the extension. The open gallery watches Shell's extension status on the session bus and offers activation once GNOME recognizes Prism. Closing its last window releases the watcher and exits the application.
+
+Prism is a GNOME Shell 48 extension and a separate native preferences page. Desktop actors belong to a nonreactive fixed-layout group in the compositor wallpaper group. Application windows retain their ordinary stacking order. The Shell 48 private background group is checked at startup. Monitor coordinates are logical work-area pixels. Pressing a card leaves normal pointer routing intact. Crossing the drag threshold creates a short-lived preview and grabs a dedicated actor which receives the release directly. Dropping, cancelling or suspending the card releases the grab. An expanded card keeps transient geometry.
+
+The engine reconciles versioned layout records by stable instance ID. Widget modules build St actors and attach providers to a disposable visibility scope. Layout and content settings use separate GSettings keys so undoing a move cannot revert a task edit. The gallery shares the model and validates imports. Operational grants live outside exported layout data. Shell runs no permanent backend. Slow probes and artwork decoding run in short-lived Python processes. Agent CLI hooks publish a bounded, local, redacted snapshot. Neither hooks nor credentials are installed by enabling the extension.
+
+Card geometry changes use a single allocation at the destination. A Clutter transform starts at the currently painted rectangle and eases to the destination. A reversal uses the in-flight transform. The outer rounded actor owns the shadow and an inner face paints the gradient. This avoids rectangular shadows around the gradient texture. When a maximized window covers a card, a cancellable 450 ms grace period lets GNOME finish its window transition before Prism releases the card. Lock, sleep, overview and power-off skip the grace period.
+
+Automatic mode observes OnBattery on UPower and Percentage on its aggregate DisplayDevice. It accepts only a present system battery. The effective profile stays in memory. The manual setting survives automatic transitions. One scope-owned timer covers each continuous interval below 10% on battery. Repeated low readings leave the original deadline intact. At expiry the engine cancels gestures, releases wallpaper and all widget scopes and skips desktop synchronization until recovery. The extension remains registered to receive power and settings events. Removing the final widget releases the power subscriptions and timer.
+
+## Responsive layout
+
+Each draw creates a Frame for the current work-area allocation. It reserves space for the header, resize handle and primary actions, then measures themed St actors. Lists add complete rows until the next one would overflow. Optional page arrows keep an in-memory stack of offsets for variable-height rows. Long text uses measured wrapping. Sticky notes keep one editing buffer and show complete lines around the caret. Tight layouts cap padding and gaps without rewriting saved appearance preferences. If a custom font or unusual allocation still needs more room, the content group scales proportionally. No layout polling or scrolling container is required.
+
+## Workspace transitions
+
+GNOME Shell 48 creates temporary MonitorGroup actors above the normal window group for workspace changes. The workspace switch adapter observes their insertion into the UI group and attaches noninteractive Clutter clones to the participating workspace backgrounds, below application windows. Native group transforms provide motion. Coordinates subtract the monitor origin. All views of a card share its original actor and provider scope. A covered source can wake for an uncovered destination.
+
+The adapter listens for progress only on groups containing more than two workspaces and synchronizes when another workspace enters the transition. It retains visited views until GNOME destroys the monitor group, including when a swipe is reversed during the final animation. Removing the last widget or disabling Prism cleans up the views and signals immediately. This integration depends on the private GNOME 48 workspace group structure. If the expected structure is missing, ordinary desktop rendering continues without the temporary views.
+
+## Reminders and clock
+
+The reminders widget composes the compact checklist, expanded filters and list picker. Its editor holds a draft until Save or Enter. The fixed footer keeps quick entry below the current page of tasks. Pure operations in `extension/widgets/reminders/tasks.js` handle dates, ordering, list membership and recurrence before writing a new array. A recurring completion and its next occurrence share one settings write. Only one page of task rows is mounted at a time.
+
+Clock uses local GLib date and time formatting, an optional Cairo dial and one visible-lifetime timeout aligned to the next minute. The system format preference is watched while mounted. Face and time format live in the validated layout alongside both opacity settings. Widget opacity applies to the outer actor, while background opacity affects the gradient. The original background setting keeps its original key.
+
+## Clipboard
+
+The engine owns one opt-in selection listener across all Clipboard cards. Window coverage suspends each card's rendering while the shared provider can still receive copies. Each owner change initiates a bounded, cancellable read of that specific source. Sequence numbers preserve copy order when reads finish out of order. The provider retains at most ten entries and ten pending transfers. Clipboard content never enters GSettings. Each card owns its own short, per-item reveal grant. See [Clipboard privacy](clipboard.md).

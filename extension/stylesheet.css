@@ -1,0 +1,27 @@
+.prism-title { font-size: 1.62em; font-weight: 800; }
+.prism-meta { font-size: 0.84em; }
+.prism-caption { font-size: 0.79em; font-weight: 700; letter-spacing: 1px; }
+.prism-button { border-radius: 10px; padding: 4px 7px; background-color: rgba(156,159,173,0.16); }
+.prism-button:hover, .prism-button:focus { background-color: rgba(156,159,173,0.36); }
+.prism-entry { border-radius: 10px; padding: 6px 9px; background-color: rgba(146,147,158,0.17); color: inherit; }
+.prism-quote { font-family: "DejaVu Serif"; font-size: 1.45em; font-weight: 400; }
+.prism-day { padding: 1px; border-radius: 7px; font-size: 0.9em; text-align: center; }
+.prism-preview { border-radius: 18px; border: 2px solid #abdabd; background-color: rgba(126,222,175,0.20); }
+.prism-preview:invalid { border-color: #ff8f8f; background-color: rgba(240,100,100,0.16); }
+.prism-note { background-color: transparent; border: none; box-shadow: none; color: inherit; font-size: 1.18em; padding: 4px 0; }
+.prism-note:focus { background-color: transparent; border: none; box-shadow: none; }
+.prism-track { font-size: 1.24em; font-weight: 800; text-align: center; }
+.prism-agent-name { font-size: 1.02em; font-weight: 750; }
+.prism-count { background-color: rgba(150,185,255,.16); padding: 2px 7px; border-radius: 9px; font-weight: 700; font-size: .82em; }
+.prism-list-title { font-size: 1.26em; font-weight: 800; }
+.prism-task { text-align: left; font-weight: 600; }
+.prism-choice { background-color: rgba(127,192,160,.35); font-weight: 750; }
+.prism-clip { background-color: rgba(144,160,180,.11); border-radius: 12px; padding: 5px 6px; }
+.prism-clip-text { text-align: left; font-size: .94em; }
+.prism-code { text-align: left; font-family: "DejaVu Sans Mono"; font-size: .88em; }
+.prism-tight .prism-button { padding: 3px 5px; border-radius: 8px; }
+.prism-tight .prism-entry { padding: 4px 6px; }
+.prism-tight .prism-clip { padding: 2px 4px; }
+.prism-tight .prism-caption { letter-spacing: 0; }
+.prism-button.prism-page { padding: 3px; background-color: transparent; }
+.prism-button.prism-page:hover, .prism-button.prism-page:focus { background-color: rgba(156,159,173,.24); }
