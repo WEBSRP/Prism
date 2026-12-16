@@ -11,6 +11,7 @@ const { fillGallery } = await import(directory.resolve_relative_path('preference
 const source = Gio.SettingsSchemaSource.new_from_directory(
   directory.get_child('schemas').get_path(), Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.prism', false)});
+settings.set_boolean('visualizer', true);
 const window = new Adw.PreferencesWindow();
 fillGallery(window, settings, directory.get_path());
 
@@ -23,6 +24,14 @@ function find(widget, matches) {
   return null;
 }
 
+const bars = find(window, w => w instanceof Adw.SwitchRow && w.title === 'Music visualizer');
+if (!bars.active || settings.get_boolean('visualizer')) throw Error('Legacy visualizer migration');
+for (const enabled of [false, true, false]) {
+  bars.active = enabled;
+  if (settings.get_boolean('music-bars') !== enabled || settings.get_boolean('visualizer'))
+    throw Error('New music bars must never activate the old visualizer');
+}
+print('PASS music visualizer migration and separate animation switch');
 const automatic = find(window, w => w instanceof Adw.SwitchRow && w.title === 'Automatic power switching');
 const manual = find(window, w => w instanceof Adw.ComboRow && w.title === 'Manual profile');
 if (!automatic.active || manual.sensitive) throw Error('Expected automatic mode by default');

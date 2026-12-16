@@ -30,7 +30,11 @@ Run `./scripts/test-score-keys.sh` to exercise the gallery and Secret Service wi
 ## Media
 The session bus is the discovery boundary. Prism subscribes to MPRIS owner, properties and seek signals, with an asynchronous snapshot on discovery. The expanded player uses capability properties. A provider may decline a command. Apple Music is accessible when the user's already-running browser publishes its web playback as an MPRIS media session. Apple Music account access, DRM handling and a direct Apple Music API are outside Prism. Queue and lyrics availability depend on the player. [MPRIS specification](https://www.freedesktop.org/specifications/mpris-spec/)
 
-Local artwork uses optional python3-pil. Grant HTTPS artwork access in Settings for remote images. The worker caps input bytes, dimensions and processing time. Thumbnails live under the user cache directory. The visualizer uses optional parec and the default output monitor. Audio samples remain in memory.
+Local artwork uses optional python3-pil. Grant HTTPS artwork access in Settings for remote images. The worker caps input bytes, dimensions and processing time. Thumbnails live under the user cache directory.
+
+**Settings → Appearance and power → Music visualizer** shows a preset neon pattern on music cards with enough space in Performance mode. On light backgrounds the bars use deeper colors and a softer glow. MPRIS playback status starts and stops the animation. The bars are decorative and do not indicate sound levels. Prism opens neither a microphone nor a speaker recording stream. Pausing leaves the bars still. Hiding the card stops all transitions. GNOME’s reduced motion setting is respected.
+
+The new `music-bars` setting defaults to off. Opening the updated gallery or loading the extension transfers a previous opt-in and resets the legacy `visualizer` setting. Changing the new switch cannot activate the old recorder in a running GNOME session. Sign out and back in to load the updated extension.
 
 Music keeps one local song snapshot per widget in GSettings. It includes the title, artist, player name, MPRIS bus name and desktop ID. No media URLs are saved in that snapshot. Portable exports exclude it. The user installer backs up the full settings, which can include the snapshot and sticky notes. Treat these backups as private. Artwork can remain visible in the same session. A new login may initially show the generic vinyl. Prism only tracks sessions while the widget is active.
 

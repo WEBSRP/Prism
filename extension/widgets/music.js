@@ -8,7 +8,7 @@ import { Slider } from 'resource:///org/gnome/shell/ui/slider.js';
 import { Scope } from '../core/scope.js';
 import { watch } from '../providers/mpris.js';
 import { artwork } from '../providers/artwork.js';
-import { waveform } from '../providers/waveform.js';
+import { musicBars } from './musicBars.js';
 import { box, label, button } from '../core/ui.js';
 const clock = us => {
   const s = Math.floor(Math.max(0, us || 0) / 1e6);
@@ -262,7 +262,8 @@ export function render(card, body) {
     control('Next', 'media-skip-forward-symbolic', p.CanGoNext, () => invoke('Next'));
   }
   if (hasControls) body.add_child(controls);
-  if (!small && playing && card.motion && card.profile === 'Performance' && card.settings.get_boolean('visualizer')) body.add_child(waveform());
+  if (!small && name && !last && card.profile === 'Performance' && card.settings.get_boolean('music-bars'))
+    body.add_child(musicBars(card.gradientEnd, card.motion, playing));
   if (!card.expanded) return;
   if (!name || last) return;
   const length = meta['mpris:length'];

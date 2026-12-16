@@ -130,11 +130,14 @@ export async function verifyFit({engine, area, stage, settings, create, wait, as
       allocate();
       await wait();
       const note = find('Note text');
-      assert(find('Next note page')?.visible, 'Long note has page controls');
-      find('Next note page').emit('clicked', 1);
-      assert(note.translation_y < 0 && note.get_text() === code, 'Long note changes pages without data loss');
-      find('Previous note page').emit('clicked', 1);
-      assert(note.translation_y === 0, 'Return to the first note page');
+      assert(!find('Next note page') && !find('Previous note page'), 'No paging buttons on long notes');
+      assert(note.get_parent().clip_to_allocation && note.get_text() === code, 'One clipped multiline editor');
+      assert(note.translation_y === 0, 'Long note starts at the top');
+      card.noteOffset = 80;
+      card.drawNow();
+      allocate();
+      await wait();
+      assert(find('Note text').translation_y === -80, 'Redrawing preserves the note scroll position');
     }
     card.expand(true);
     card.render();

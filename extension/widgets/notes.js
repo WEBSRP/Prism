@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { Scope } from '../core/scope.js';
-import { label, button } from '../core/ui.js';
+import { label } from '../core/ui.js';
 
 export function render(card, body) {
   const life = new Scope();
@@ -61,73 +61,100 @@ export function render(card, body) {
     life.close();
   });
   if (card.expanded) body.add_child(status);
-  pages(card.frame, note, life);
+  scrollNote(card, note, life);
 }
 
-// Keep a single editable buffer for selection, undo and autosave. Page by
-// actual Pango line boundaries so the next line never peeks through the card.
-function pages(frame, note, life) {
+// One clipped editor keeps the selection and draft intact while the view moves.
+function scrollNote(card, note, life) {
+  const { frame } = card;
   const editor = note.clutter_text;
-  const viewport = new St.Widget({ layout_manager: new Clutter.FixedLayout(), height: 1 });
+  const viewport = new St.Widget({
+    layout_manager: new Clutter.FixedLayout(), height: 1, clip_to_allocation: true
+  });
   frame.body.add_child(viewport);
-  const buttons = [];
-  let page = 0;
-  let scheduled = false;
-  function show(follow) {
-    if (!life.active || !editor.has_allocation() || !viewport.width) return;
+  let room = 0, limit = 0, line = 0;
+  let scheduled = false, followCaret = false;
+
+  function move(offset) {
+    // Keep fractional touchpad motion while painting at a whole pixel.
+    card.noteOffset = Math.max(0, Math.min(limit, offset));
+    note.translation_y = -Math.round(card.noteOffset);
+  }
+
+  function measure() {
+    if (!editor.has_allocation() || !viewport.width) return;
     const layout = editor.get_layout();
-    const iter = layout.get_iter();
-    const room = viewport.height - 2 * editor.y;
-    const ranges = [];
-    let top = 0;
-    do {
-      const [begin, end] = iter.get_line_yrange().map(n => Math.round(n / Pango.SCALE));
-      if (begin > top && end - top > room) {
-        ranges.push([top, begin]);
-        top = begin;
-      }
-    } while (iter.next_line());
-    ranges.push([top, layout.get_pixel_size()[1]]);
-    if (follow && editor.has_key_focus()) {
-      const [ok, , y] = editor.position_to_coords(editor.cursor_position);
-      if (ok) page = ranges.findIndex(([, bottom]) => y < bottom);
+    const height = layout.get_pixel_size()[1];
+    room = Math.max(1, viewport.height - 2 * editor.y);
+    limit = Math.max(0, height - room);
+    line = Math.max(1, Math.round(height / layout.get_line_count()));
+    viewport.set_clip(0, editor.y, viewport.width, room);
+    let offset = card.noteOffset ?? 0;
+    if (followCaret && editor.has_key_focus()) {
+      const [ok, , y, h] = editor.position_to_coords(editor.cursor_position);
+      if (ok) offset = Math.min(y, Math.max(offset, y + h - room));
     }
-    page = Math.max(0, Math.min(page, ranges.length - 1));
-    const [begin, end] = ranges[page];
-    note.translation_y = -begin;
-    viewport.set_clip(0, editor.y, viewport.width, Math.min(room, end - begin));
-    buttons.forEach((b, i) => {
-      b.visible = ranges.length > 1;
-      const active = i ? page + 1 < ranges.length : page > 0;
-      b.reactive = b.can_focus = active;
-      b.opacity = active ? 255 : 85;
-    });
+    followCaret = false;
+    move(offset);
   }
-  for (const direction of [-1, 1]) {
-    const control = button(direction < 0 ? 'Previous note page' : 'Next note page', () => {
-      page += direction;
-      show(false);
-    }, direction < 0 ? 'go-previous-symbolic' : 'go-next-symbolic');
-    control.add_style_class_name('prism-page');
-    control.hide();
-    buttons.push(control);
-    frame.header.insert_child_at_index(control, frame.header.get_n_children() - 1);
-  }
-  function schedule() {
+
+  function schedule(follow = false) {
+    followCaret ||= follow;
     if (scheduled || !life.active) return;
     scheduled = true;
     life.later(1, () => {
       scheduled = false;
-      show(true);
+      measure();
     });
   }
+
+  // Capture only inside this card, before St.Entry handles the event.
+  life.on(card.actor, 'captured-event', (_actor, event) => {
+    const type = event.type();
+    // Mutter can still target the translated text on the first press after
+    // typing. Recheck a press outside the clip before it can move the caret.
+    if (type === Clutter.EventType.BUTTON_PRESS && limit && note.contains(global.stage.get_event_actor(event))) {
+      const [x, y] = event.get_coords();
+      const [ok, , localY] = viewport.transform_stage_point(x, y);
+      if (ok && (localY < 0 || localY >= viewport.height) &&
+          global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y) === card.actor)
+        return card.pressSurface(event);
+    }
+    if (!limit || (type !== Clutter.EventType.SCROLL && type !== Clutter.EventType.KEY_PRESS))
+      return Clutter.EVENT_PROPAGATE;
+    const mask = Clutter.ModifierType;
+    if (event.get_state() & (mask.CONTROL_MASK | mask.MOD1_MASK | mask.SUPER_MASK | mask.SHIFT_MASK))
+      return Clutter.EVENT_PROPAGATE;
+    const page = Math.max(line, room - line);
+    let delta;
+    if (type === Clutter.EventType.KEY_PRESS) {
+      const key = event.get_key_symbol();
+      if (key === Clutter.KEY_Page_Down || key === Clutter.KEY_KP_Page_Down) delta = page;
+      else if (key === Clutter.KEY_Page_Up || key === Clutter.KEY_KP_Page_Up) delta = -page;
+      else return Clutter.EVENT_PROPAGATE;
+    } else {
+      if (event.is_pointer_emulated()) return Clutter.EVENT_PROPAGATE;
+      const direction = event.get_scroll_direction();
+      const step = Math.min(page, 2 * line);
+      if (direction === Clutter.ScrollDirection.SMOOTH) {
+        const [dx, dy] = event.get_scroll_delta();
+        if (!dy || Math.abs(dx) > Math.abs(dy)) return Clutter.EVENT_PROPAGATE;
+        delta = dy * step;
+      } else if (direction === Clutter.ScrollDirection.UP) delta = -step;
+      else if (direction === Clutter.ScrollDirection.DOWN) delta = step;
+      else return Clutter.EVENT_PROPAGATE;
+    }
+    followCaret = false;
+    move(card.noteOffset + delta);
+    return Clutter.EVENT_STOP;
+  });
+
   frame.after(() => {
     viewport.height = Math.max(32, frame.free() + 1);
-    viewport.clip_to_allocation = true;
     note.width = frame.outer.get_theme_node().adjust_for_width(frame.width);
     viewport.add_child(note);
-    editor.connect('notify::allocation', schedule);
-    editor.connect('notify::cursor-position', schedule);
-    editor.connect('text-changed', schedule);
+    editor.connect('notify::allocation', () => schedule());
+    editor.connect('notify::cursor-position', () => schedule(true));
+    editor.connect('text-changed', () => schedule(true));
   });
 }

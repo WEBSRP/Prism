@@ -46,14 +46,7 @@ export class Card {
         }
         if (target instanceof St.Button || target.has_style_class_name?.('slider')) return Clutter.EVENT_PROPAGATE;
       }
-      if (ev.get_button() === 3) {
-        this.menu();
-        return Clutter.EVENT_STOP;
-      }
-      if (ev.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
-      this.actor.grab_key_focus();
-      if (!this.expanded && !this.locked) engine.begin(this, ev, false);else this.expand(!this.expanded);
-      return Clutter.EVENT_STOP;
+      return this.pressSurface(ev);
     });
     this.actor.connect('key-press-event', (_a, ev) => {
       if (global.stage.key_focus !== this.actor) return Clutter.EVENT_PROPAGATE;
@@ -67,6 +60,17 @@ export class Card {
       }
       return Clutter.EVENT_PROPAGATE;
     });
+  }
+  pressSurface(ev) {
+    if (ev.get_button() === 3) {
+      this.menu();
+      return Clutter.EVENT_STOP;
+    }
+    if (ev.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
+    this.actor.grab_key_focus();
+    if (!this.expanded && !this.locked) this.engine.begin(this, ev, false);
+    else this.expand(!this.expanded);
+    return Clutter.EVENT_STOP;
   }
   get data() {
     return (this.engine.content ?? dict(this.settings, 'content'))[this.item.id] || {};
@@ -101,7 +105,8 @@ export class Card {
     if (s.musicStyle === 'OLED') s.theme = 'OLED';
     if (s.musicStyle === 'Frosted glass') s.theme = 'Glass';
     if (this.art?.accent && !s.background && (s.theme || theme) === 'Vibrant') s.background = this.art.accent;
-    const [,, foreground, accent] = palette(this.item.kind, theme, s);
+    const [, gradientEnd, foreground, accent] = palette(this.item.kind, theme, s);
+    this.gradientEnd = gradientEnd;
     this.accent = accent;
     this.foreground = foreground;
     // St's gradient shadow follows its rectangular texture. Keep a rounded

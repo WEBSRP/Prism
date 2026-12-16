@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { catalog, defaults, dict, mutate, parseLayout, profiles, readLayout, record, store, themes } from '../core/model.js';
+import { catalog, defaults, dict, migrateMusicBars, mutate, parseLayout, profiles, readLayout, record, store, themes } from '../core/model.js';
 import { action, choice, group, spin, toggle } from './controls.js';
 import { preview } from './preview.js';
 import { exportBackup, decodeBackup } from '../core/backup.js';
@@ -66,6 +66,7 @@ function files(win, s, save, history, complete = false) {
   });
 }
 export function fillGallery(win, s, extensionPath, setupStatus) {
+  migrateMusicBars(s);
   win.title = 'Prism';
   win.set_default_size(720, 760);
   win.search_enabled = true;
@@ -175,6 +176,8 @@ export function fillGallery(win, s, extensionPath, setupStatus) {
   const visual = group(settings, 'Appearance and power');
   choice(visual, 'Global theme', themes, s.get_string('theme'), v => s.set_string('theme', v));
   toggle(visual, 'Tint vibrant gradients from local wallpaper', s.get_boolean('wallpaper-tint'), v => s.set_boolean('wallpaper-tint', v));
+  const bars = toggle(visual, 'Music visualizer', s.get_boolean('music-bars'), v => s.set_boolean('music-bars', v));
+  bars.subtitle = 'Preset animation during playback in Performance mode. No microphone or audio capture.';
   const power = group(settings, 'Running mode',
     'Performance when plugged in or at 50% and above. Balanced at 30–49% and Eco below 30%. Below 10%, widgets and monitoring pause after one minute until power returns or charge recovers.');
   const automatic = toggle(power, 'Automatic power switching', s.get_boolean('automatic-power'),
@@ -187,7 +190,6 @@ export function fillGallery(win, s, extensionPath, setupStatus) {
   toggle(privacy, 'Mask all copies', s.get_boolean('clipboard-mask-all'), v => s.set_boolean('clipboard-mask-all', v));
   const integrations = group(settings, 'Integrations');
   toggle(integrations, 'Download HTTPS album artwork', s.get_boolean('remote-art'), v => s.set_boolean('remote-art', v));
-  toggle(integrations, 'Visualize local output audio in Performance mode', s.get_boolean('visualizer'), v => s.set_boolean('visualizer', v));
   toggle(integrations, 'Notify for due tasks and completed agent turns', s.get_boolean('notifications'), v => s.set_boolean('notifications', v));
   toggle(integrations, 'Read local agent hook activity', s.get_boolean('agents-enabled'), v => s.set_boolean('agents-enabled', v));
   const scores = toggle(integrations, 'Allow Match Score downloads', s.get_boolean('scores-enabled'),

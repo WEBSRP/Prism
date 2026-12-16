@@ -217,16 +217,73 @@ async function run() {
   assert(note.data.text === 'a\nb' && !note.expanded, 'Sticky note multiline keyboard editing and autosave ' + JSON.stringify(note.data) + ' focus=' + global.stage.key_focus + ' expanded=' + note.expanded);
   // Verify caret tracking with Shell's actual input method and a focused editor.
   const editor = control(note.actor, 'Note text');
-  editor.set_text('Line of text\n'.repeat(36) + 'End');
+  const longText = 'Line of text\n'.repeat(36) + 'End';
+  editor.set_text(longText);
   editor.clutter_text.cursor_position = 0;
   await sleep(100);
-  assert(editor.translation_y === 0, 'First note page follows the caret');
+  assert(editor.translation_y === 0, 'First line follows the caret');
+  assert(!control(note.actor, 'Next note page') && !control(note.actor, 'Previous note page'), 'No note arrows');
+  const pressKey = async key => {
+    keyboard.notify_keyval(GLib.get_monotonic_time(), key, Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), key, Clutter.KeyState.RELEASED);
+    await sleep(70);
+  };
+  const wheel = async direction => {
+    pointer.notify_discrete_scroll(GLib.get_monotonic_time(), direction, Clutter.ScrollSource.WHEEL);
+    await sleep(80);
+  };
+  const finger = async (dx, dy) => {
+    pointer.notify_scroll_continuous(GLib.get_monotonic_time(), dx, dy, Clutter.ScrollSource.FINGER,
+      Clutter.ScrollFinishFlags.NONE);
+    pointer.notify_scroll_continuous(GLib.get_monotonic_time(), 0, 0, Clutter.ScrollSource.FINGER,
+      dx ? Clutter.ScrollFinishFlags.HORIZONTAL : Clutter.ScrollFinishFlags.VERTICAL);
+    await sleep(80);
+  };
+  await pressKey(Clutter.KEY_Page_Down);
+  const pageShift = -editor.translation_y;
+  assert(pageShift > 0 && editor.clutter_text.cursor_position === 0, 'PgDn scrolls independently of caret');
+  await pressKey(Clutter.KEY_Page_Up);
+  assert(editor.translation_y === 0, 'PgUp returns to the top');
+  await wheel(Clutter.ScrollDirection.DOWN);
+  assert(editor.translation_y < 0 && -editor.translation_y < pageShift, 'Wheel scrolls by less than a page');
+  await wheel(Clutter.ScrollDirection.UP);
+  assert(editor.translation_y === 0, 'Wheel up restores the top');
+  await finger(4, 0);
+  assert(editor.translation_y === 0, 'Horizontal gesture leaves the note alone');
+  await finger(0, 4);
+  assert(editor.translation_y < 0, 'Smooth gesture scrolls the note');
+  await finger(0, -4);
+  assert(editor.translation_y === 0, 'Reverse gesture returns to top');
+  assert(editor.get_text() === longText && editor.contains(global.stage.key_focus), 'Scrolling preserves text and focus');
+  editor.clutter_text.set_selection(0, 0);
+  await pressKey(Clutter.KEY_Page_Down);
+  await pressKey(Clutter.KEY_x);
+  assert(editor.get_text() === 'x' + longText && editor.translation_y === 0,
+    'Typing after scrolling returns to the original insertion point');
   editor.clutter_text.cursor_position = -1;
   await sleep(100);
-  assert(editor.translation_y < 0, 'Final note page follows the caret');
-  editor.set_text('a\nb');
+  const bottom = editor.translation_y;
+  assert(bottom < -pageShift, 'Final line follows the caret');
+  await pressKey(Clutter.KEY_Page_Down);
+  assert(editor.translation_y === bottom, 'Page down clamps at the last line');
+  await click(...header(note));
+  await sleep(400);
+  const expandedEditor = control(note.actor, 'Note text');
+  assert(note.expanded && expandedEditor.translation_y < 0,
+    'Expanded note preserves reading position ' + JSON.stringify({expanded: note.expanded,
+      offset: note.noteOffset, translation: expandedEditor.translation_y, length: expandedEditor.get_text().length,
+      saved: note.data.text.length, bottom}));
+  const beforeScroll = expandedEditor.translation_y;
+  await wheel(Clutter.ScrollDirection.UP);
+  assert(expandedEditor.translation_y > beforeScroll, 'Wheel over header scrolls without editor focus');
+  await pressKey(Clutter.KEY_Page_Up);
+  assert(expandedEditor.translation_y > beforeScroll + pageShift, 'Page up on focused expanded card');
+  await click(...header(note));
+  await sleep(400);
+  const compactEditor = control(note.actor, 'Note text');
+  compactEditor.set_text('a\nb');
   await sleep(100);
-  assert(editor.translation_y === 0, 'Shortened note fits again');
+  assert(compactEditor.translation_y === 0, 'Shortened note fits again');
   await click(...header(note));
   await sleep(370);
   assert(control(note.actor, 'Note text').get_text() === 'a\nb', 'Note survives expansion');

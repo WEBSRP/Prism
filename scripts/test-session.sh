@@ -80,4 +80,4 @@ if grep -Fq 'clutter_input_focus_is_focused (focus)' "$log"; then
 fi
 cp "$XDG_RUNTIME_DIR/prism-swipe.png" "$root/dist/workspace-swipe.png"
 cp "$XDG_RUNTIME_DIR/prism-covered.png" "$root/dist/workspace-covered.png"
-echo 'PASS Clipboard, Clock, reminder input, workspace transitions, gallery activation, repeated clicks, drag, sticky note typing, audio and player prompts, two GNOME Shell enable/disable cycles'
+echo 'PASS Clipboard, Clock, reminder input, workspace transitions, gallery activation, repeated clicks, drag, sticky note typing, wheel, smooth scrolling, Page Up and Page Down, audio and player prompts, two GNOME Shell enable/disable cycles'

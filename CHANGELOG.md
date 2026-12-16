@@ -1,4 +1,16 @@
 # Changelog
+## 0.1.0-22 sticky note scrolling
+
+Use the mouse wheel or a vertical touchpad gesture over a note. Press Page Up or Page Down while the note has focus. Scrolling keeps the same text buffer and cursor, with no arrows or visible scrollbar.
+
+## 0.1.0-21 neon music bars
+
+Music bars span mint, cyan, violet and pink. The glow softens and colors deepen on light backgrounds. Only bar height animates.
+
+## 0.1.0-20 playback animation
+
+Replaced the audio monitor with preset Clutter animations. Music uses no microphone or playback capture. The Music visualizer switch has moved to Appearance and power. Existing users who enabled the visualizer keep the effect.
+
 ## 0.1.0-19 team logos
 
 Cricket and football cards show team logos next to the names in compact and expanded views. Only the selected match loads images. A local thumbnail cache keeps repeat visits light. Scores remain usable without artwork.

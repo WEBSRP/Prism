@@ -14,7 +14,9 @@
 <key name="scores-enabled" type="b"><default>false</default></key>
 <key name="remote-art" type="b"><default>false</default></key>
 <key name="agents-enabled" type="b"><default>false</default></key>
+<!-- Only read for migration from the retired output monitor. -->
 <key name="visualizer" type="b"><default>false</default></key>
+<key name="music-bars" type="b"><default>false</default></key>
 <key name="notifications" type="b"><default>false</default></key>
 <key name="swap" type="b"><default>false</default></key>
 <key name="wallpaper-tint" type="b"><default>false</default></key>

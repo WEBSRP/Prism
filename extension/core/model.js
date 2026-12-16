@@ -12,6 +12,14 @@ export const catalog = {
 };
 export const themes = ['Vibrant', 'Light', 'Dark', 'Glass', 'OLED', 'Minimal'];
 export const profiles = ['Eco', 'Balanced', 'Performance'];
+// A separate key keeps a newly opened gallery from activating the old
+// recorder in a Shell session that has not yet loaded the update.
+export function migrateMusicBars(settings) {
+  if (!settings.get_boolean('visualizer')) return;
+  if (settings.get_user_value('music-bars') === null)
+    settings.set_boolean('music-bars', true);
+  settings.reset('visualizer');
+}
 export const sizes = [[240, 200], [304, 256], [424, 336]];
 export const number = (v, min, max, fallback) => Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
 export const color = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);

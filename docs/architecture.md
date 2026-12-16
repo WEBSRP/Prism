@@ -11,7 +11,7 @@ Automatic mode observes OnBattery on UPower and Percentage on its aggregate Disp
 
 ## Responsive layout
 
-Each draw creates a Frame for the current work-area allocation. It reserves space for the header, resize handle and primary actions, then measures themed St actors. Lists add complete rows until the next one would overflow. Optional page arrows keep an in-memory stack of offsets for variable-height rows. Long text uses measured wrapping. Sticky notes keep one editing buffer and show complete lines around the caret. Tight layouts cap padding and gaps without rewriting saved appearance preferences. If a custom font or unusual allocation still needs more room, the content group scales proportionally. No layout polling or scrolling container is required.
+Each draw creates a Frame for the current work-area allocation. It reserves space for the header, resize handle and primary actions, then measures themed St actors. Lists add complete rows until the next one would overflow. Optional page arrows keep an in-memory stack of offsets for variable-height rows. Long text uses measured wrapping. Sticky notes translate one clipped editor in response to wheel, touchpad and page-key events captured on the card. A per-card offset retains fractional input and clamps to the measured text height. Editing or moving the insertion point brings the caret back into view. Scrolling alone keeps the insertion point unchanged. Tight layouts cap padding and gaps without rewriting saved appearance preferences. If a custom font or unusual allocation still needs more room, the content group scales proportionally. No layout polling or scrolling container is required.
 
 ## Workspace transitions
 

@@ -351,7 +351,8 @@ async function verify() {
       history.add({text:'def greet(name):\n    return f"Hello, {name}!"', code:true, mime:'text/plain'}, 4);
     }
     const scoresPreview = ARGV.includes('--scores-preview');
-    const kinds = scoresPreview ? Array(4).fill('sports') : clipPreview ? ['clipboard', 'clipboard'] : Object.keys(catalog).filter(k => !['clipboard','sports'].includes(k));
+    const musicPreview = ARGV.includes('--music-preview');
+    const kinds = musicPreview ? Array(3).fill('music') : scoresPreview ? Array(4).fill('sports') : clipPreview ? ['clipboard', 'clipboard'] : Object.keys(catalog).filter(k => !['clipboard','sports'].includes(k));
     for (const kind of kinds) {
       const c = await create(kind);
       if (ARGV.includes('--minimum')) {
@@ -406,13 +407,28 @@ async function verify() {
         c.save({text: 'Weekend trip\n\nMeet at the station at 9.\nBring the camera and the trail map.'});
         c.draw();
       }
-      if (kind === 'music' && ARGV.includes('--fixtures')) {
-        const track = [...c.players.values()][0].Metadata;
+      if (kind === 'music' && (musicPreview || ARGV.includes('--fixtures'))) {
+        const player = [...c.players.values()][0];
+        const track = player.Metadata;
         track['xesam:title'] = 'After the Rain';
         track['xesam:artist'] = ['Prism Sessions'];
+        if (musicPreview) {
+          engine.cards.delete(kind);
+          engine.cards.set('music' + i, c);
+          c.item.style.theme = ['Vibrant', 'Light', 'OLED'][i - 1];
+          c.item.x = 8 + (i - 1) * 324;
+          c.item.y = 0;
+          c.position(area);
+          Object.assign(player, {Identity:'Prism', CanGoNext:true, CanGoPrevious:true});
+        }
+        if (musicPreview || ARGV.includes('--music-bars')) {
+          Object.defineProperty(c, 'profile', {value: 'Performance'});
+          settings.set_boolean('music-bars', true);
+          Object.assign(player, {PlaybackStatus: 'Playing', CanPause: true});
+        }
         c.draw();
       }
-      if (kind === 'music' && !ARGV.includes('--fixtures')) {
+      if (kind === 'music' && !musicPreview && !ARGV.includes('--fixtures')) {
         c.save({});
         c.players.clear();
         c.draw();
@@ -438,11 +454,12 @@ async function verify() {
     const rect = new Mtk.Rectangle({
       x: 0,
       y: 0,
-      width: clipPreview ? 840 : 1280,
-      height: clipPreview ? 540 : 650
+      width: musicPreview ? 1000 : clipPreview ? 840 : 1280,
+      height: musicPreview ? 320 : clipPreview ? 540 : 650
     });
     const content = stage.paint_to_content(rect, 1, Clutter.PaintFlag.NO_CURSORS);
-    const stream = Gio.File.new_for_path(root + (scoresPreview ? '/dist/scores-preview.png' : clipPreview ? '/dist/clipboard-preview.png' : ARGV.includes('--fixtures') ? '/dist/fixture-preview.png' : '/dist/native-preview.png')).replace(null, false, Gio.FileCreateFlags.NONE, null);
+    const filename = musicPreview ? 'music' : scoresPreview ? 'scores' : clipPreview ? 'clipboard' : ARGV.includes('--fixtures') ? 'fixture' : 'native';
+    const stream = Gio.File.new_for_path(root + '/dist/' + filename + '-preview.png').replace(null, false, Gio.FileCreateFlags.NONE, null);
     await new Promise((resolve, reject) => Shell.Screenshot.composite_to_stream(content.get_texture(), 0, 0, rect.width, rect.height, 1, null, 0, 0, 1, stream, (_s, r) => {
       try {
         Shell.Screenshot.composite_to_stream_finish(r);
@@ -452,6 +469,7 @@ async function verify() {
       }
     }));
     stream.close(null);
+    if (musicPreview || ARGV.includes('--music-bars')) settings.reset('music-bars');
     if (clipPreview) {
       engine.cards.delete('clipboard');
       engine.clipboard.destroy();
@@ -493,12 +511,63 @@ async function verify() {
       player.CanPause = true;
       c.render();
       if (c.motion) assert(actors(c.actor).some(a => a.get_transition('rotation')), 'vinyl rotates while playing');
+      const bars = () => actors(c.actor).find(a => a instanceof St.BoxLayout && a.has_style_class_name('prism-music-bars'));
+      const pulses = row => row.get_children().filter(a => a.get_transition('pulse')).length;
+      settings.set_string('profile', 'Performance');
+      c.render();
+      assert(!bars(), 'Decorative bars are optional');
+      settings.set_boolean('music-bars', true);
+      engine.interface.set_boolean('enable-animations', true);
+      c.drawNow();
+      const row = bars();
+      assert(row?.mapped && pulses(row) === 17, 'Preset music bars animate while playing');
+      const colors = () => bars().get_children().map(bar => {
+        const {red, green, blue} = bar.get_theme_node().get_background_color();
+        return [red, green, blue].join(',');
+      });
+      const neon = colors();
+      assert(new Set(neon).size === 17, 'Distinct neon colors across the music bars');
+      await wait(280);
+      const scales = row.get_children().map(bar => bar.scale_y);
+      assert(scales.every(scale => scale >= .33 && scale <= 1) && scales.some(scale => scale < .95),
+        'All animated bars remain visible during playback');
+      c.actor.hide();
+      assert(pulses(row) === 0, 'Hidden bars release transitions');
+      c.actor.show();
+      assert(pulses(row) === 17, 'Mapped bars resume once');
+      engine.interface.set_boolean('enable-animations', false);
+      c.drawNow();
+      assert(bars() && !pulses(bars()), 'Reduced motion leaves static bars');
+      c.item.style.theme = 'Light';
+      c.drawNow();
+      const light = colors();
+      assert(light.every((color, i) => color !== neon[i]), 'Higher contrast colors on light backgrounds');
+      c.item.style.gradient = '#131313';
+      c.drawNow();
+      assert(colors().every((color, i) => color === neon[i]), 'Custom dark gradient restores neon colors');
+      delete c.item.style.gradient;
+      delete c.item.style.theme;
+      engine.interface.set_boolean('enable-animations', true);
+      settings.set_string('profile', 'Eco');
+      c.render();
+      assert(!bars(), 'Eco has no music animation');
+      settings.set_string('profile', 'Performance');
+      c.render();
+      assert(pulses(bars()) === 17, 'Performance restores the animation');
+      c.command = null;
+      actors(c.actor).find(a => a.accessible_name === 'Pause').emit('clicked', 1);
+      assert(c.command === 'PlayPause', 'Pause works with decorative bars');
       player.PlaybackStatus = 'Paused';
       c.render();
+      assert(bars() && !pulses(bars()), 'Paused bars are motionless');
       assert(!actors(c.actor).some(a => a.get_transition('rotation')), 'paused rotation stops');
       player.PlaybackStatus = 'Stopped';
       player.Metadata = {};
       c.render();
+      assert(!bars(), 'No bars on last played track');
+      settings.reset('music-bars');
+      engine.interface.reset('enable-animations');
+      print('PASS preset playback bars, hide, remap, reduced motion, Eco, pause and stop');
       assert(texts(c.actor).includes('Fixture title'), 'last song retained after Stop');
       c.players.clear();
       c.render();

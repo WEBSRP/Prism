@@ -14,7 +14,7 @@ import { Card } from './card.js';
 import { Scope } from './scope.js';
 import { WorkspaceSwitch } from './workspaceSwitch.js';
 import { Placement } from './placement.js';
-import { readLayout, mutate, dict, store, fit, intersect } from './model.js';
+import { readLayout, mutate, dict, store, fit, intersect, migrateMusicBars } from './model.js';
 export class Engine {
   constructor(extension) {
     this.extension = extension;
@@ -30,6 +30,7 @@ export class Engine {
     this.menus = new PopupMenu.PopupMenuManager(this);
   }
   mount() {
+    migrateMusicBars(this.settings);
     const parent = Main.layoutManager._backgroundGroup;
     if (!parent) throw Error('GNOME desktop background layer unavailable');
     this.layer = new St.Widget({
@@ -64,7 +65,9 @@ export class Engine {
       } else if (k === 'profile' && this.autoProfile) {
         // The stored manual selection will be restored when automation is off.
         return;
-      } else if (['profile', 'remote-art', 'agents-enabled', 'targets', 'visualizer'].includes(k)) {
+      } else if (k === 'music-bars') {
+        for (const card of this.cards.values()) if (card.item.kind === 'music') card.draw();
+      } else if (['profile', 'remote-art', 'agents-enabled', 'targets'].includes(k)) {
         this.restart(k);
       } else if (k === 'margin' || k === 'wallpaper-tint') {
         this.sync();
@@ -75,7 +78,6 @@ export class Engine {
   restart(key) {
     if (key === 'targets') this.grants = null;
     const affected = {
-      visualizer: 'music',
       targets: 'infrastructure',
       'agents-enabled': 'agents',
       'remote-art': 'music'

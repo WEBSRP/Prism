@@ -11,6 +11,7 @@
 .prism-note { background-color: transparent; border: none; box-shadow: none; color: inherit; font-size: 1.18em; padding: 4px 0; }
 .prism-note:focus { background-color: transparent; border: none; box-shadow: none; }
 .prism-track { font-size: 1.24em; font-weight: 800; text-align: center; }
+.prism-music-bars { spacing: 3px; }
 .prism-agent-name { font-size: 1.02em; font-weight: 750; }
 .prism-count { background-color: rgba(150,185,255,.16); padding: 2px 7px; border-radius: 9px; font-weight: 700; font-size: .82em; }
 .prism-list-title { font-size: 1.26em; font-weight: 800; }

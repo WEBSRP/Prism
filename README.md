@@ -2,7 +2,11 @@
 
 Interactive Linux desktop widgets for **GNOME Shell 48 on Wayland**. Prism draws directly above the wallpaper and below application windows. A native GTK4 and Libadwaita gallery manages the layout, themes and integrations.
 
-**New in Prism 17** — [Match Score](#match-score) shows team logos alongside cricket and football scores. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
+**New in Prism 20** — Scroll Sticky Notes with the mouse wheel, two fingers on a touchpad, or Page Up and Page Down. The editor has no navigation arrows or visible scrollbar.
+
+Music adds neon bars with a soft glow that adapts to light and dark backgrounds. The preset animation never records audio. Find **Music visualizer** in **Settings → Appearance and power**.
+
+[Match Score](#match-score) shows team logos alongside cricket and football scores. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
 
 ![Prism on a native GNOME test stage with eight widgets](docs/prism-preview.png)
 
@@ -113,7 +117,7 @@ Right-click a widget and choose **Widget opacity** for a preset. For exact value
 | Battery from 10% to below 30% | Eco |
 | Battery below 10% | Eco with a one-minute warning, then suspended |
 
-Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspension stops widgets, audio visualization and even essential monitoring. The extension stays loaded to detect recovery. The gallery remains available. Turn off automatic switching to restore your manual choice. If battery data is unavailable, Prism uses the manual profile and honors GNOME power saver. Performance can activate the output visualizer if you enabled it.
+Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspension stops widgets, audio visualization and even essential monitoring. The extension stays loaded to detect recovery. The gallery remains available. Turn off automatic switching to restore your manual choice. If battery data is unavailable, Prism uses the manual profile and honors GNOME power saver. Performance can animate decorative music bars if enabled.
 
 ## Use the desktop
 - Click a card header to expand or collapse it. Set the duration in **Desktop → select a widget → Interaction duration**. The default is 320 ms. Eco and reduced motion turn transitions off. Drag the header or an empty surface to move the card. The preview turns red over occupied space. Release to place it or press Escape to cancel. Right-click and select **Edit layout** to show resize handles.
@@ -122,8 +126,11 @@ Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspen
 - During a three-finger workspace swipe, widgets move with each desktop. Keep **Workspace** at **−1** to show a widget on every workspace. A specific workspace number keeps it on that desktop, including during the animation.
 - **Desktop** provides size, position, monitor, workspace and appearance editors. Entries with an apply button commit when applied. The desktop and appearance preview update after each change.
 - Use **Desktop → Portable configuration** to export or restore local content, appearances and geometry together. The separate layout export contains only widget placement and style.
-- **Sticky note** lets you type directly on the desktop. Enter starts a new line. It saves locally after a short pause and when leaving the editor. Each note holds up to 4,096 characters. Duplicate a note to make an independent copy. Portable configuration includes the note text.
-- **Music** discovers MPRIS players. Start playback in a compatible player. Play resumes a paused session. If the session ends, Prism keeps the last observed song and asks before opening the player. The player controls which track resumes. Expand for repeat, shuffle and seeking. Open **⋯** for player volume, player selection, queue, lyrics or forgetting a saved song. The speaker button opens system output controls. HTTPS artwork requires permission in Settings. The optional Performance-mode visualizer reads local output audio while playing.
+- **Sticky note** lets you type directly on the desktop. Enter starts a new line. Scroll over the card to read a long note, or click inside and press **PgUp** or **PgDn**. Scrolling leaves the insertion point in place. Typing brings it back into view. The note saves locally after a short pause and when leaving the editor. Each note holds up to 4,096 characters. Duplicate a note to make an independent copy. Portable configuration includes the note text.
+- **Music** discovers MPRIS players. Start playback in a compatible player. Play resumes a paused session. If the session ends, Prism keeps the last observed song and asks before opening the player. The player controls which track resumes. Expand for repeat, shuffle and seeking. Open **⋯** for player volume, player selection, queue, lyrics or forgetting a saved song. The speaker button opens system output controls. HTTPS artwork requires permission in Settings. The optional Performance-mode visualizer follows the player’s play/pause status. Its preset pattern stays still when paused or when reduced motion is enabled. It needs no microphone or audio samples.
+
+![Neon music bars on Vibrant, Light and OLED cards with sample playback data](docs/music-preview.png)
+
 - Click the **speaker** above the record for system volume and mute. **Restart audio services** requires confirmation and interrupts calls, recording and playback. Use the back arrow to return to Music.
 - **Calendar** shows a Monday-first month grid. Select a day for the weekly agenda. Choose **Add event** to create local events, including recurring and all-day events. Open a local event in the system calendar importer to add it to an account. Existing GNOME events come from the date menu's current EDS cache.
 - **Quotes** shuffles the bundled starter collection offline. You can add personal quotes or use a local collection. Click **Pause** to hold a quote, **Play** to resume, or either arrow to browse the shuffled order. The star saves a favourite. Each round visits every entry once. The timer stops when the widget is suspended.
