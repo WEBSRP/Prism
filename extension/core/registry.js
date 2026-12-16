@@ -7,6 +7,7 @@ const loaders = {
   notes: () => import('../widgets/notes.js'),
   quotes: () => import('../widgets/quotes.js'),
   agents: () => import('../widgets/agents.js'),
+  sports: () => import('../widgets/sports.js'),
   infrastructure: () => import('../widgets/infrastructure.js')
 };
 export function load(kind) {

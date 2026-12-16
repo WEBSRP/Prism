@@ -2,6 +2,8 @@
 
 Interactive Linux desktop widgets for **GNOME Shell 48 on Wayland**. Prism draws directly above the wallpaper and below application windows. A native GTK4 and Libadwaita gallery manages the layout, themes and integrations.
 
+**New in Prism 16** — [Match Score](#match-score) brings cricket and football to your desktop. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
+
 ![Prism on a native GNOME test stage with eight widgets](docs/prism-preview.png)
 
 *Native St and Clutter render with sample tasks, notes, media and coding sessions. Reproduce it with* `./scripts/test-native.sh --capture --fixtures` *after building.*
@@ -9,6 +11,7 @@ Interactive Linux desktop widgets for **GNOME Shell 48 on Wayland**. Prism draws
 | Widget | What you can do |
 | --- | --- |
 | Reminders | Add tasks in place, organize lists, set recurrence and review due items |
+| Match Score | Pick a live cricket or football match and follow scores, players and key events |
 | Clock | Switch between analog and digital time, show the local date and compare UTC |
 | Music | Control MPRIS players, view artwork and adjust system audio |
 | Calendar | Browse dates and view local events alongside the GNOME calendar cache |
@@ -46,7 +49,30 @@ The installer checks GNOME compatibility, saves the previous installation and ex
 
 ## Quick controls
 
-All nine desktop widgets fit their contents without scrollbars. Resize a card from the header in **Edit layout**, or right-click and choose **Change size**. Small cards use shorter headings and tighter spacing. Use the header arrows to move through long lists and text. Expand for additional controls. Resizing leaves the underlying entries intact.
+All ten desktop widgets fit their contents without scrollbars. Resize a card from the header in **Edit layout**, or right-click and choose **Change size**. Small cards use shorter headings and tighter spacing. Use the header arrows to move through long lists and text. Expand for additional controls. Resizing leaves the underlying entries intact.
+
+### Match Score
+
+Choose **Gallery → Add Match Score**, then select **Cricket** or **Football** on the desktop to allow score downloads. Live games appear first. Use the header arrows for more fixtures. Select a match to remember it. Use the list icon to switch, or **Duplicate** to follow a second game independently.
+
+![Native Match Score cards showing example cricket and football games in compact and expanded views](docs/scores-preview.png)
+
+*The preview uses fictional games from the test suite.*
+
+- **Cricket** shows runs, wickets, overs, the current innings, the striker marked with an asterisk, the second batter and bowler figures. Recent balls highlight boundaries and wickets. Expand for rates and innings totals.
+- **Football** shows the reported match clock and latest player event. Expand for comparative stats, the event timeline and lineups with substitutions. Availability depends on the competition.
+
+Scores refresh every **10 minutes** by default while visible. Existing custom intervals stay in effect. Change the interval under **Desktop → Match Score → Live scores**.
+
+- **Pause** at bottom left stops automatic requests for just that card. The choice survives restarts. **Play** resumes the schedule.
+- **Refresh** at bottom right checks once, even while paused. Opening the match list or choosing another match can also fetch data. Manual checks count against applicable API quotas.
+- **Updated 3 min ago** measures time since the last successful check. A failed check keeps the previous score and time. Provider data may lag.
+
+Revoke access for all cards under **Settings → Integrations**. See [score sources and privacy](docs/integrations.md#match-score).
+
+**Optional API keys** are under **Settings → Integrations → Match Score sources**. Enter a [CricketData](https://cricketdata.org/signup.aspx) key or a direct [API-Football](https://www.api-football.com/pricing) key and click **Save**. Prism stores keys in the desktop keyring. With **Allow Match Score downloads** enabled, click **Test** to check the saved key using one request.
+
+Each sport starts with its public source. Saving a key enables automatic fallback. Choose the API first or API only to use it immediately. The default cap of 100 API calls per sport per UTC day slows refreshes on keyed feeds. Expand a card to see the current provider and available quota. See [provider details](docs/integrations.md#match-score) for timing and coverage.
 
 ### Clipboard
 

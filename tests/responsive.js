@@ -1,3 +1,4 @@
+import { fixture, cricket, football } from './sports.js';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import { catalog, dayKey, sizes } from '../extension/core/model.js';
@@ -70,6 +71,17 @@ export async function verifyFit({engine, area, stage, settings, create, wait, as
       card.position(area);
       card.render();
       check();
+    }
+    if (kind === 'sports') {
+      for (const [sport, data] of [['cricket', cricket], ['football', football], ['cricket', Array(18).fill(cricket)]]) {
+        fixture(card, sport, data);
+        for (const [w,h] of [[208,176], ...sizes, [215,395], [440,190]]) {
+          Object.assign(card.item, {w,h});
+          card.position(area);
+          card.render();
+          check();
+        }
+      }
     }
     if (kind === 'clock') {
       card.item.style.clockFace = 'Analog';
@@ -157,5 +169,5 @@ export async function verifyFit({engine, area, stage, settings, create, wait, as
     }
   }
   stage.hide();
-  print('PASS ' + layouts + ' native widget size and navigation checks across all nine types');
+  print('PASS ' + layouts + ' native widget size and navigation checks across all ten types');
 }

@@ -16,6 +16,7 @@ if (ARGV[0] === 'write') {
   mutate(settings, items => items.push(record('notes', 'memo')));
   store(settings, 'content', 'memo', { text: 'one\ntwo' });
   store(settings, 'content', 'music', { lastTrack: { title: 'Test session' } });
+  store(settings, 'content', 'game', {sport:'cricket', match:'123', paused:true});
   Gio.Settings.sync();
 } else {
   const item = readLayout(settings).items.find(i => i.id === 'offline');
@@ -27,5 +28,6 @@ if (ARGV[0] === 'write') {
   const content = dict(settings, 'content');
   if (content.memo.text !== 'one\ntwo' || content.music.lastTrack.title !== 'Test session')
     throw Error('Note or song missing after restart');
-  print('PASS note, song, task, clock, opacity and geometry across separate GJS processes');
+  if (content.game.paused !== true || content.game.match !== '123') throw Error('Pause lost on restart');
+  print('PASS paused scores, note, song, task, clock, opacity and geometry across separate GJS processes');
 }

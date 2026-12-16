@@ -11,6 +11,7 @@
 <key name="grid" type="i"><range min="0" max="128"/><default>16</default></key>
 <key name="margin" type="i"><range min="0" max="96"/><default>16</default></key>
 <key name="locked" type="b"><default>false</default></key>
+<key name="scores-enabled" type="b"><default>false</default></key>
 <key name="remote-art" type="b"><default>false</default></key>
 <key name="agents-enabled" type="b"><default>false</default></key>
 <key name="visualizer" type="b"><default>false</default></key>
@@ -19,4 +20,10 @@
 <key name="wallpaper-tint" type="b"><default>false</default></key>
 <key name="clipboard-enabled" type="b"><default>false</default></key>
 <key name="clipboard-mask-all" type="b"><default>false</default></key>
+<key name="cricket-source" type="s"><choices><choice value="public"/><choice value="backup"/><choice value="prefer"/><choice value="api"/></choices><default>'public'</default></key>
+<key name="cricket-limit" type="i"><range min="1" max="100000"/><default>100</default></key>
+<key name="cricket-revision" type="i"><default>0</default></key>
+<key name="football-source" type="s"><choices><choice value="public"/><choice value="backup"/><choice value="prefer"/><choice value="api"/></choices><default>'public'</default></key>
+<key name="football-limit" type="i"><range min="1" max="100000"/><default>100</default></key>
+<key name="football-revision" type="i"><default>0</default></key>
 </schema></schemalist>

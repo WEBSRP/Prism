@@ -1,3 +1,4 @@
+import { scoreSources } from './scoreSources.js';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
@@ -189,7 +190,13 @@ export function fillGallery(win, s, extensionPath, setupStatus) {
   toggle(integrations, 'Visualize local output audio in Performance mode', s.get_boolean('visualizer'), v => s.set_boolean('visualizer', v));
   toggle(integrations, 'Notify for due tasks and completed agent turns', s.get_boolean('notifications'), v => s.set_boolean('notifications', v));
   toggle(integrations, 'Read local agent hook activity', s.get_boolean('agents-enabled'), v => s.set_boolean('agents-enabled', v));
+  const scores = toggle(integrations, 'Allow Match Score downloads', s.get_boolean('scores-enabled'),
+    v => s.set_boolean('scores-enabled', v));
+  action(integrations, 'Match Score sources', () => scoreSources(win, s, extensionPath),
+    'Choose providers and manage CricketData and API-Football keys', 'dialog-password-symbolic');
+  const scoresChanged = s.connect('changed::scores-enabled', () => scores.active = s.get_boolean('scores-enabled'));
   win.connect('close-request', () => {
+    s.disconnect(scoresChanged);
     s.disconnect(changed);
     s.disconnect(themeChanged);
     return false;

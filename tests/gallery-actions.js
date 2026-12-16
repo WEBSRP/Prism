@@ -66,6 +66,21 @@ for (const [title, key] of [['Enable clipboard history','clipboard-enabled'],['M
   toggle.active = false;
 }
 print('PASS Clipboard gallery and consent controls');
+quoteRow('Add Match Score').emit('activated');
+quoteRow('Add Match Score').emit('activated');
+const sports = () => JSON.parse(layout()).items.filter(i => i.kind === 'sports');
+if (sports().length !== 1 || settings.get_boolean('scores-enabled')) throw Error('Match Score add or consent');
+quoteRow('Match Score').emit('activated');
+const custom = find(window, w => w instanceof Adw.SwitchRow && w.title === 'Custom interval');
+if (custom.active || find(window, w => w instanceof Adw.SpinRow && w.title === 'Seconds between updates').value !== 600)
+  throw Error('Score updates should default to ten minutes');
+custom.active = true;
+find(window, w => w instanceof Adw.SpinRow && w.title === 'Seconds between updates').value = 45;
+if (sports()[0].style.interval !== 45) throw Error('Score interval');
+custom.active = false;
+if ('interval' in sports()[0].style) throw Error('Automatic score interval');
+window.pop_subpage();
+print('PASS Match Score gallery, consent and refresh interval');
 quoteRow('Add Clock').emit('activated');
 quoteRow('Add Clock').emit('activated');
 const clocks = () => JSON.parse(layout()).items.filter(i => i.kind === 'clock');

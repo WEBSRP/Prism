@@ -107,8 +107,7 @@ export function render(card, body) {
     if (markers.has(dayKey(d))) btn.style = (btn.style || '') + 'font-weight:900;text-decoration:underline;';
     btn.connect('clicked', () => {
       card.date = d;
-      card.expand(true);
-      card.draw();
+      if (!card.expand(true)) card.draw();
     });
     row.add_child(btn);
   }

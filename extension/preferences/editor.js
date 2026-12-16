@@ -1,3 +1,4 @@
+import { defaultInterval } from '../core/scoreSettings.js';
 import { appearance, catalog, color, dict, limits, mutate, readLayout, sizes, store, themes } from '../core/model.js';
 import { action, choice, field, group, spin, subpage, toggle } from './controls.js';
 import { backgroundOpacity } from '../core/theme.js';
@@ -106,6 +107,20 @@ export function edit(win, s, id, path) {
     spin(surface, names[k], item.style[k] ?? def, min, max, v => style(k, v));
   }
   for (const [k, title] of [['hover', 'Highlight on hover'], ['expand', 'Allow expansion'], ...(item.kind === 'music' ? [['spin', 'Rotate playing record']] : [])]) toggle(surface, title, item.style[k] !== false, v => style(k, v));
+  if (item.kind === 'sports') {
+    const scores = group(page, 'Live scores', 'Automatic updates default to 10 minutes. Pause on the card for manual refresh only. Eco and API limits may extend shorter intervals.');
+    const custom = toggle(scores, 'Custom interval', !!item.style.interval, enabled => {
+      if (enabled) style('interval', seconds.value);
+      else {
+        const {interval, ...rest} = current().style;
+        set({style: rest});
+      }
+    });
+    const seconds = spin(scores, 'Seconds between updates', Math.max(12, item.style.interval ?? defaultInterval), 12, limits.interval[1],
+      v => style('interval', v));
+    seconds.sensitive = custom.active;
+    custom.connect('notify::active', () => seconds.sensitive = custom.active);
+  }
   const presets = group(page, 'Saved appearances');
   field(presets, 'Save current appearance as', '', v => {
     if (v) {

@@ -1,3 +1,4 @@
+import { watch, interval, pacedInterval } from '../extension/providers/scores.js';
 import { ClipboardHistory, confidential, isCode, chooseFormat } from '../extension/core/clipboard.js';
 import { sessionView } from '../extension/core/agentSessions.js';
 import { shuffle, advance } from '../extension/core/quoteDeck.js';
@@ -29,7 +30,7 @@ function rejects(fn) {
 const s = new Gio.Settings({
   schema_id: 'org.gnome.shell.extensions.prism'
 });
-test('nine registered types', () => Object.keys(catalog).length === 9 && !!catalog.clipboard && !!catalog.notes && !!catalog.clock);
+test('ten registered types', () => Object.keys(catalog).length === 10 && !!catalog.sports && !!catalog.clipboard && !!catalog.notes && !!catalog.clock);
 const task = {id: 'a', list: 'Work', title: 'Draft', due: '2024-03-09', repeat: 'Daily', priority: 'High', category: 'Docs'};
 const rows = addTask([task], 'b', 'Work', '  Review  ');
 test('quick add and open task order', () => rows[0].title === 'Review' && !rows[0].done && rows[1] === task);
@@ -363,4 +364,70 @@ const clipBackup = exportBackup(s);
 test('clipboard history and consent excluded from portable backups', () =>
   !JSON.stringify(clipBackup).includes('private fixture') && !('clipboard-enabled' in clipBackup) &&
   !('clipboardEnabled' in clipBackup));
+s.set_string('layout', JSON.stringify({version:1, items:[record('sports', 'game')]}));
+s.set_boolean('scores-enabled', true);
+store(s, 'content', 'game', {sport:'football', match:'123', url:'untrusted'});
+const gameBackup = exportBackup(s);
+test('only sport and match survive export', () => gameBackup.data.game.match === '123' &&
+  !('url' in gameBackup.data.game) && !('scores-enabled' in gameBackup));
+gameBackup.data.game.match = '../123';
+test('reject unsafe game id', () => !decodeBackup(JSON.stringify(gameBackup), () => 'next').data.next.match);
+gameBackup.data.game = {sport:'cricket', match:'api:12345678-abcd-4321-aabb-1234567890ab',
+  identity:{start:1797409800, names:['One','Two']}, key:'do-not-include'};
+const chosen = decodeBackup(JSON.stringify(gameBackup), () => 'next').data.next;
+test('API fixture identity survives backup without keys', () =>
+  chosen.match === gameBackup.data.game.match && chosen.identity.names[1] === 'Two' && !chosen.key);
+test('API pace respects caps, longer intervals and completed matches', () =>
+  pacedInterval(20, 'cricket', 100) === 152 && pacedInterval(20, 'football', 100) === 76 &&
+  pacedInterval(300, 'cricket', 100) === 300 && !pacedInterval(0, 'cricket', 100));
+const live = {state:'live'};
+const scoreCard = {profile:'Balanced',item:{style:{}}};
+test('ten minute default, custom intervals and final stop', () =>
+  ['Eco','Balanced','Performance'].every(profile => interval({...scoreCard, profile}, live, 0) === 600) &&
+  interval(scoreCard, [], 0) === 600 && interval(scoreCard, {state:'final'}, 0) === 0 &&
+  interval(scoreCard, live, 3) === 600 && interval({...scoreCard, item:{style:{interval:45}}}, live, 0) === 45);
+gameBackup.data.game.paused = true;
+test('pause survives export and restore', () => decodeBackup(JSON.stringify(gameBackup), () => 'next').data.next.paused);
+const network = {network_available:false, connect(_name, fn){ this.signal = fn; return 1; }, disconnect(){ this.signal = null; }};
+let calls = 0, finish;
+const responses = [], scoreScope = new Scope();
+const again = watch(scoreCard, scoreScope, 'cricket', '123', (data, err) => responses.push(err || data),
+  {read: () => { calls++; return new Promise(resolve => finish = resolve); }, network});
+test('no requests offline', () => !calls && responses[0] === 'Offline');
+network.network_available = true;
+network.signal();
+again();
+test('online resumes without overlapping requests', () => calls === 1);
+finish({data:live});
+await wait(5);
+test('timer scheduled after success', () => scoreScope.cleanups.size === 2 && responses.at(-1) === live);
+again();
+scoreScope.close();
+finish({data:{state:'final'}});
+await wait(5);
+test('suspension drops late update and releases timer and network signal', () =>
+  !scoreScope.cleanups.size && !network.signal && responses.length === 2);
+const pausedScope = new Scope(), manualCalls = [];
+const one = watch(scoreCard, pausedScope, 'cricket', '123', () => {}, {
+  paused:true, network, read: async (...args) => { manualCalls.push(args.at(-1)); return {data:live}; }
+});
+test('manual mode has no automatic check, reconnect handler or timer', () =>
+  !manualCalls.length && !network.signal && !pausedScope.cleanups.size);
+await Promise.all([one(), one()]);
+test('manual refresh once, bypass cache, no new timer', () =>
+  manualCalls.length === 1 && manualCalls[0] && !pausedScope.cleanups.size);
+network.network_available = false;
+await one();
+network.network_available = true;
+test('paused manual refresh stays offline and never retries on reconnect', () =>
+  manualCalls.length === 1 && !network.signal);
+pausedScope.close();
+const restoredScope = new Scope();
+let untilNext;
+restoredScope.later = ms => { untilNext = ms; return () => {}; };
+watch(scoreCard, restoredScope, 'football', '456', () => {}, {
+  snapshot:{data:live, checked:Date.now() - 120000}, network, read:async () => { calls++; return {data:live}; }
+});
+test('workspace resume waits the remaining eight minutes', () => calls === 2 && untilNext > 479000 && untilNext <= 480000);
+restoredScope.close();
 print('PASS ' + passed + ' GJS power, model, calendar, lifecycle and MPRIS adapter checks');

@@ -25,3 +25,32 @@
 .prism-tight .prism-caption { letter-spacing: 0; }
 .prism-button.prism-page { padding: 3px; background-color: transparent; }
 .prism-button.prism-page:hover, .prism-button.prism-page:focus { background-color: rgba(156,159,173,.24); }
+
+.prism-score-phase, .prism-score-tag, .prism-ball {
+  background-color: rgba(154,192,200,.15);
+  padding: 2px 6px;
+  border-radius: 9px;
+  font-weight: 750;
+  font-size: .79em;
+  text-align: center;
+}
+.prism-score-team { background-color: rgba(153,202,188,.10); border-radius: 14px; padding: 5px; }
+.prism-score-team-name { font-size: .91em; font-weight: 800; text-align: center; }
+.prism-score-number { font-size: 1.78em; font-weight: 850; text-align: center; }
+.prism-score-time { font-size: 1.12em; font-weight: 800; text-align: center; }
+.prism-score-sub { font-size: .81em; text-align: center; }
+.prism-score-name { font-size: .91em; font-weight: 600; }
+.prism-score-value { font-size: .91em; font-weight: 800; }
+.prism-score-status { font-size: .9em; text-align: center; font-weight: 600; }
+.prism-ball { min-width: 12px; padding: 3px 5px; border-radius: 14px; }
+.prism-score-live { background-color: #95f2b8; color: #103c32; }
+.prism-wicket { background-color: #ff9c89; color: #431f22; }
+.prism-tight .prism-score-number { font-size: 1.34em; }
+.prism-tight .prism-score-team { border-radius: 10px; padding: 2px; }
+.prism-tight .prism-score-tag { padding: 1px 3px; }
+.prism-score-wide .prism-score-number { font-size: 2.4em; }
+.prism-score-wide .prism-score-team { padding: 10px 4px; border-radius: 17px; }
+.prism-score-wide .prism-score-time { font-size: 1.36em; }
+.prism-score-bar { height: 4px; border-radius: 2px; }
+.prism-button.prism-score-control { padding: 3px 7px; border-radius: 12px; }
+.prism-tight .prism-button.prism-score-control { padding: 2px 4px; }

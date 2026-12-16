@@ -107,8 +107,7 @@ function line(card, item, index, dense) {
     if (item.bytes) return;
     card.clipDetail = item;
     card.page = null;
-    card.expand(true);
-    card.draw();
+    if (!card.expand(true)) card.draw();
   });
   preview.x_expand = true;
   preview.style = 'background-color:transparent;padding:3px;';

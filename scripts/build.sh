@@ -54,16 +54,16 @@ if command -v dpkg-deb >/dev/null; then
     cp README.md LICENSE "$stage/package/usr/share/doc/gnome-shell-extension-prism/"
     cat > "$stage/package/DEBIAN/control" <<'META'
 Package: gnome-shell-extension-prism
-Version: 0.1.0-14
+Version: 0.1.0-18
 Architecture: all
 Maintainer: Prism contributors <maintainers@localhost>
 Depends: gnome-shell (>= 48), gnome-shell (<< 49), gjs, gir1.2-gtk-4.0, gir1.2-adw-1, python3
-Recommends: python3-pil
+Recommends: python3-pil, python3-gi, gir1.2-secret-1
 Suggests: gir1.2-polkit-1.0, polkitd
 Description: Native local-first desktop widgets for GNOME
  An interactive desktop widget engine and GTK preferences gallery.
 META
     dpkg-deb --root-owner-group --build "$stage/package" "$stage/prism.deb" >/dev/null
-    mv "$stage/prism.deb" dist/gnome-shell-extension-prism_0.1.0-14_all.deb
+    mv "$stage/prism.deb" dist/gnome-shell-extension-prism_0.1.0-18_all.deb
 fi
 echo "Packages built in $root/dist"

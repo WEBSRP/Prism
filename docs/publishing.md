@@ -41,7 +41,8 @@ The resulting `dist/prism@local.widgetkit.gnome-review.zip` includes the schema 
 
 Before uploading, the maintainer should review the source and address the following points from the [GNOME Extensions review guidelines](https://gjs.guide/extensions/review-guidelines/review-guidelines.html).
 
-- GNOME restricts non-GJS scripts. Prism currently uses Python for artwork processing, calendar handoff, infrastructure probes and actions, and coding-agent hooks. Port helpers that can use GJS and discuss any remaining exceptions with GNOME reviewers.
+- GNOME restricts non-GJS scripts. Prism currently uses Python for artwork processing, calendar handoff, infrastructure probes and actions, coding-agent hooks, score downloads and score keyring access. Port helpers that can use GJS and discuss any remaining exceptions with GNOME reviewers.
+- Disclose the opt-in score providers and their network access. Review their terms before distribution. Keep personal API keys in the desktop keyring and use the fixture-based score preview for screenshots.
 - GNOME asks developers to understand and explain the extension they submit, including AI-assisted code. Review extension lifecycle, clipboard behavior, and subprocess handling. Review the provider icons for compliance with GNOME's asset rules.
 - Describe Clipboard History in the listing and explain that the optional root authenticator is a separate local setup. Without the policy, confidential entries stay locked. Verify the installed build on GNOME 48 and use screenshots that contain demonstration data.
 

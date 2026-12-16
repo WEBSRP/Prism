@@ -1,3 +1,4 @@
+import { selection } from './scoreSettings.js';
 import { appearance, dict, parseLayout, profiles, readLayout, themes } from './model.js';
 const string = (v, max = 200) => typeof v === 'string' ? v.slice(0, max) : '';
 const array = (v, max) => Array.isArray(v) ? v.slice(0, max) : [];
@@ -6,6 +7,7 @@ const repeat = v => ['Daily', 'Weekly'].includes(v) ? v : 'Once';
 function content(kind, v = {}) {
   if (!v || typeof v !== 'object') return {};
   if (kind === 'notes') return { text: Array.from(string(v.text, 8192)).slice(0, 4096).join('') };
+  if (kind === 'sports') return selection(v);
   if (kind === 'music') return {
     source: string(v.source, 256)
   };

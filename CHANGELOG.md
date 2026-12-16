@@ -1,4 +1,20 @@
 # Changelog
+## 0.1.0-18 manual score refresh
+
+Match Score defaults to a ten-minute interval. Each card can pause automatic updates and fetch once on demand. A relative label tracks the last successful check. Hiding and showing a card preserves its next scheduled check.
+
+## 0.1.0-17 score providers
+
+Added optional CricketData and API-Football keys stored in Secret Service, source selection and fallback with fixture checks, daily budgets and a connection test.
+
+## 0.1.0-16 live match scores
+
+Added the opt-in Match Score widget for cricket and football. Choose a fixture, follow player and score updates, and expand for innings, lineups, events or team comparisons. Visible cards refresh according to the power profile or a custom interval.
+
+## 0.1.0-15 widget transitions
+
+Expansion and collapse update the card layout and controls before animation starts. A reversal continues from the card’s current position and size.
+
 ## 0.1.0-14 public distribution
 
 Added publishing metadata and an explicit disclosure of opt-in clipboard access. Public builds include an original offline quote collection. A separate GNOME Extensions review candidate omits installer files and the manually managed metadata version.

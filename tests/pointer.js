@@ -87,6 +87,32 @@ async function run() {
   assert(quote.actor.contains(initial), 'Header pick landed on ' + initial);
   assert(!baseline, 'Test desktop has a modal grab on ' + baseline);
   const motion = quote.motion && St.Settings.get().enable_animations;
+  if (motion) {
+    const geometry = () => [
+      quote.actor.x + quote.actor.translation_x,
+      quote.actor.y + quote.actor.translation_y,
+      quote.rect.w * quote.actor.scale_x,
+      quote.rect.h * quote.actor.scale_y,
+    ];
+    const compact = geometry();
+    quote.draw();
+    quote.expand(true);
+    const expandedFrame = quote.frame;
+    assert(expandedFrame.width > compact[2] && control(quote.actor, 'Collapse') && !quote.pending,
+      'Expanded geometry and content are committed in the same turn');
+    await sleep(90);
+    assert(quote.frame === expandedFrame, 'No deferred render replaces the expanding card');
+    const midway = geometry();
+    assert(midway[2] > compact[2] && midway[2] < quote.rect.w, 'Card animates before reversing');
+    quote.expand(false);
+    assert(geometry().every((value, i) => Math.abs(value - midway[i]) < 1),
+      'Reversing preserves the current painted position and size');
+    const compactFrame = quote.frame;
+    assert(control(quote.actor, 'Expand') && !quote.pending, 'Collapse commits its controls immediately');
+    await sleep(420);
+    assert(quote.frame === compactFrame && geometry().every((value, i) => Math.abs(value - compact[i]) < 1),
+      'Collapse settles in the same frame at the original bounds');
+  }
   for (let i = 0; i < 8; i++) {
     await click(...header(quote));
     if (motion && i === 0) assert(quote.actor.scale_x > 0.68 && quote.actor.scale_x < 1,
@@ -97,6 +123,12 @@ async function run() {
   await sleep(360);
   assert(quote.actor.scale_x === 1 && quote.actor.scale_y === 1 &&
     quote.actor.translation_y === 0, 'Interrupted animations settle at the compact bounds');
+  await click(...await controlPoint(quote, 'Expand'));
+  assert(quote.expanded, 'Expand button updates the layout on click');
+  await sleep(360);
+  await click(...await controlPoint(quote, 'Collapse'));
+  assert(!quote.expanded, 'Collapse button updates the layout on click');
+  await sleep(360);
   for (let i = 1; i <= 4; i++) {
     const point = await controlPoint(quote, 'Next quote');
     await click(...point);

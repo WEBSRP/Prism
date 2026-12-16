@@ -1,3 +1,4 @@
+import { fixture, cricket, football, checkScores } from './sports.js';
 import Mtk from 'gi://Mtk?version=16';
 import Meta from 'gi://Meta?version=16';
 import Clutter from 'gi://Clutter?version=16';
@@ -100,6 +101,42 @@ async function verify() {
     await wait();
     assert(!texts(c.actor).includes('Widget unavailable') && c.actor.get_n_children() > 0, kind + ' compact rendering');
     return c;
+  }
+  if (ARGV.includes('--live-scores')) {
+    stage.show();
+    const card = await create('sports');
+    const result = async () => {
+      for (let i = 0; i < 150 && !card.scores.data && !card.scores.error; i++) await wait(100);
+      card.drawNow();
+      assert(!texts(card.actor).includes('Widget unavailable'), 'Score render failure');
+      assert(card.scores.data, card.scores.sport + ' ' + (card.scores.error || 'timeout'));
+      return card.scores.data;
+    };
+    for (const sport of ['cricket', 'football']) {
+      card.scores.browse(sport);
+      const games = await result();
+      assert(games.length, 'No current ' + sport + ' fixtures');
+      card.scores.follow(games[0].id);
+      const match = await result();
+      assert(match.id === games[0].id && texts(card.actor).includes(match.teams[0].code), 'Selected game mismatch');
+      const press = name => {
+        actors(card.actor).find(a => a.accessible_name === name).emit('clicked', 1);
+        card.drawNow();
+      };
+      const before = card.scores.checked;
+      press('Pause automatic updates');
+      press('Refresh scores');
+      for (let i = 0; i < 300 && card.scores.busy; i++) await wait(100);
+      assert(card.scores.paused && card.scores.checked > before && !card.scores.error, 'Fresh manual check while paused');
+      press('Resume automatic updates');
+      assert(!card.scores.busy, 'Resume should reuse the last check');
+      print('PASS ' + sport + ' paused manual refresh and live feed · ' + games.length + ' matches · ' + match.state + ' · ' +
+        match.teams.map(t => t.code + ' ' + (t.score || '–')).join(' v '));
+    }
+    card.destroy();
+    layer.destroy();
+    globalThis.global = null;
+    return;
   }
   if (ARGV.includes('--soak')) {
     const seconds = Number(ARGV[ARGV.indexOf('--soak') + 1] || 60);
@@ -304,12 +341,24 @@ async function verify() {
       history.add({text:'Masked example', locked:true, mime:'text/plain'}, 3);
       history.add({text:'def greet(name):\n    return f"Hello, {name}!"', code:true, mime:'text/plain'}, 4);
     }
-    const kinds = clipPreview ? ['clipboard', 'clipboard'] : Object.keys(catalog).filter(k => k !== 'clipboard');
+    const scoresPreview = ARGV.includes('--scores-preview');
+    const kinds = scoresPreview ? Array(4).fill('sports') : clipPreview ? ['clipboard', 'clipboard'] : Object.keys(catalog).filter(k => !['clipboard','sports'].includes(k));
     for (const kind of kinds) {
       const c = await create(kind);
       if (ARGV.includes('--minimum')) {
         c.item.w = 208;
         c.item.h = 176;
+      }
+      if (scoresPreview) {
+        engine.cards.delete('sports');
+        engine.cards.set('sport' + i, c);
+        c.item.x = i < 2 ? 8 : i === 2 ? 336 : 792;
+        c.item.y = i === 0 ? 12 : i === 1 ? 292 : 46;
+        c.position(area);
+        fixture(c, i % 2 ? 'football' : 'cricket', i % 2 ? football : cricket);
+        if (i >= 2) { c.expanded = true; c.position(area); }
+        i++;
+        continue;
       }
       if (clipPreview) {
         engine.cards.set('clip' + i, c);
@@ -384,7 +433,7 @@ async function verify() {
       height: clipPreview ? 540 : 650
     });
     const content = stage.paint_to_content(rect, 1, Clutter.PaintFlag.NO_CURSORS);
-    const stream = Gio.File.new_for_path(root + (clipPreview ? '/dist/clipboard-preview.png' : ARGV.includes('--fixtures') ? '/dist/fixture-preview.png' : '/dist/native-preview.png')).replace(null, false, Gio.FileCreateFlags.NONE, null);
+    const stream = Gio.File.new_for_path(root + (scoresPreview ? '/dist/scores-preview.png' : clipPreview ? '/dist/clipboard-preview.png' : ARGV.includes('--fixtures') ? '/dist/fixture-preview.png' : '/dist/native-preview.png')).replace(null, false, Gio.FileCreateFlags.NONE, null);
     await new Promise((resolve, reject) => Shell.Screenshot.composite_to_stream(content.get_texture(), 0, 0, rect.width, rect.height, 1, null, 0, 0, 1, stream, (_s, r) => {
       try {
         Shell.Screenshot.composite_to_stream_finish(r);
@@ -423,6 +472,7 @@ async function verify() {
   let checks = 0;
   for (const kind of Object.keys(catalog)) {
     const c = await create(kind);
+    if (kind === 'sports') await checkScores(c, actors, texts, assert, wait);
     if (kind === 'music') {
       const btn = actors(c.actor).find(a => a.accessible_name === 'Play');
       btn.emit('clicked', 1);
@@ -772,4 +822,4 @@ async function verify() {
 await verify();
 imports.system.gc();
 imports.system.gc();
-if (!ARGV.includes('--fit') && !ARGV.includes('--preview-only') && !ARGV.includes('--bench') && !ARGV.includes('--soak')) print('PASS native St actor flows for 9 widget types, layout gestures, persistence and 100 mount/destroy cycles');
+if (!ARGV.includes('--live-scores') && !ARGV.includes('--fit') && !ARGV.includes('--preview-only') && !ARGV.includes('--bench') && !ARGV.includes('--soak')) print('PASS native St actor flows for 10 widget types, layout gestures, persistence and 100 mount/destroy cycles');

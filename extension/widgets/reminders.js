@@ -32,8 +32,7 @@ export function header(card, row) {
   if (state.edit && card.expanded) return;
   row.add_child(button('Task lists', () => {
     state.lists = !card.expanded || !state.lists;
-    card.expand(true);
-    card.draw();
+    if (!card.expand(true)) card.draw();
   }, 'folder-symbolic'));
 }
 
@@ -131,8 +130,7 @@ function taskRow(card, state, task, today, tomorrow) {
   const title = button(task.title, () => {
     state.edit = { id: task.id, title: task.title, due: task.due || '', category: task.category || '',
       priority: task.priority || 'Normal', repeat: task.repeat || 'Once' };
-    card.expand(true);
-    card.draw();
+    if (!card.expand(true)) card.draw();
   });
   title.style = 'background-color:transparent;padding:2px 0;text-align:left;';
   title.x_expand = true;

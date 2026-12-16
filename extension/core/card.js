@@ -110,7 +110,7 @@ export class Card {
       'px;box-shadow:' + shadow(s) + ';';
     if (this.face) this.face.style = cardStyle(this.item.kind, theme, s, s.hover !== false && this.actor.hover);
   }
-  position(area) {
+  position(area, redraw = true) {
     const previous = this.rect;
     this.area = area;
     this.rect = fit(this.expanded ? {
@@ -119,9 +119,9 @@ export class Card {
       h: Math.max(this.item.h, 468)
     } : this.item, area);
     this.width = this.rect.w;
-    if (previous && (previous.w !== this.width || previous.h !== this.rect.h)) this.draw();
     this.actor.set_position(area.x + this.rect.x, area.y + this.rect.y);
     this.actor.set_size(this.rect.w, this.rect.h);
+    if (redraw && previous && (previous.w !== this.width || previous.h !== this.rect.h)) this.draw();
   }
   async resume() {
     if (this.visible) return;
@@ -164,7 +164,7 @@ export class Card {
     this.scope?.close();
     this.scope = null;
     this.coverDelay = null;
-    this.pending = false;
+    this.pending = null;
     this.resetTransform();
     this.frame = null;
     this.face = null;
@@ -181,15 +181,23 @@ export class Card {
   }
   draw() {
     if (!this.visible || !this.scope || this.pending) return;
-    this.pending = true;
-    this.scope.later(1, () => {
-      this.pending = false;
-      try {
-        this.render();
-      } catch (e) {
-        this.fail(e);
-      }
+    this.pending = this.scope.later(1, () => {
+      this.pending = null;
+      this.drawNow();
     });
+  }
+  drawNow() {
+    if (!this.visible || !this.scope) return;
+    if (this.pending) {
+      this.pending();
+      this.scope.cleanups.delete(this.pending);
+      this.pending = null;
+    }
+    try {
+      this.render();
+    } catch (e) {
+      this.fail(e);
+    }
   }
   render() {
     this.frame = null;
@@ -257,12 +265,12 @@ export class Card {
     this.actor.set_translation(0, 0, 0);
   }
   expand(open) {
-    if (open === this.expanded || open && this.item.style.expand === false) return;
+    if (open === this.expanded || open && this.item.style.expand === false) return false;
     if (open) for (const other of this.engine.cards.values()) if (other !== this && other.expanded) other.expand(false);
     // Rebase a reversal on the current painted rectangle, including edge clamping.
     const actor = this.actor;
-    const x = this.rect.x + actor.translation_x;
-    const y = this.rect.y + actor.translation_y;
+    const x = actor.x + actor.translation_x;
+    const y = actor.y + actor.translation_y;
     const width = this.rect.w * actor.scale_x;
     const height = this.rect.h * actor.scale_y;
     this.resetTransform();
@@ -270,22 +278,24 @@ export class Card {
     this.page = null;
     this.module?.onExpansion?.(this, open);
     this.engine.interactionChanged?.();
-    this.position(this.area);
-    if (open) {
-      this.engine.layer.set_child_above_sibling(this.actor, null);
-      this.actor.grab_key_focus();
-    }
-    this.draw();
-    if (!this.motion || !actor.mapped) return;
+    this.position(this.area, false);
+    if (open) this.engine.layer.set_child_above_sibling(actor, null);
+    if (open || (global.stage.key_focus && actor.contains(global.stage.key_focus)))
+      actor.grab_key_focus();
+    // Commit the new geometry and its contents together before the next
+    // paint. A queued draw could leave the old layout at the new size.
+    this.drawNow();
+    if (!this.motion || !actor.mapped) return true;
     // Allocate the destination once. Only compositor transforms change per frame.
-    actor.set_translation(x - this.rect.x, y - this.rect.y, 0);
+    actor.set_translation(x - actor.x, y - actor.y, 0);
     actor.set_scale(width / this.rect.w, height / this.rect.h);
     actor.ease({
       translation_x: 0, translation_y: 0,
       scale_x: 1, scale_y: 1,
       duration: this.item.style.speed ?? limits.speed[2],
-      mode: Clutter.AnimationMode.EASE_OUT_CUBIC
+      mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD
     });
+    return true;
   }
   menu() {
     this.popup?.destroy();

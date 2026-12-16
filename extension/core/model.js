@@ -7,6 +7,7 @@ export const catalog = {
   agents: ['Coding agents', 'Developer', 'Live session tiles for seven coding tools.', 'utilities-terminal-symbolic', '#9cbfff', '#283957'],
   clock: ['Clock', 'Personal', 'Local time, date and UTC with digital and analog faces.', 'preferences-system-time-symbolic', '#ffcb91', '#53364e'],
   clipboard: ['Clipboard', 'Personal', 'Keep ten recent copies in memory, with confidential masking.', 'edit-paste-symbolic', '#93deee', '#28495c'],
+  sports: ['Match Score', 'Sports', 'Follow live cricket or football with player updates from Cricbuzz and ESPN.', 'emoji-activities-symbolic', '#84f1bc', '#175449'],
   infrastructure: ['Infrastructure', 'Developer', 'Health and availability of your systems.', 'network-server-symbolic', '#76dbd7', '#20494e']
 };
 export const themes = ['Vibrant', 'Light', 'Dark', 'Glass', 'OLED', 'Minimal'];

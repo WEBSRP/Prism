@@ -12,6 +12,8 @@ gjs -c "imports.gi.versions.Gtk = '4.0'; imports.gi.versions.Adw = '1'; void imp
 }
 [[ ${XDG_SESSION_TYPE:-} == wayland ]] || echo 'Wayland is the supported session type' >&2
 /usr/bin/python3 -c 'import PIL' 2>/dev/null || echo 'Artwork thumbnails require optional python3-pil' >&2
+/usr/bin/python3 -c 'import gi; gi.require_version("Secret", "1")' 2>/dev/null ||
+    echo 'Optional score keys require python3-gi, gir1.2-secret-1 and a desktop keyring.'
 umask 077
 base="$data_dir/gnome-shell/extensions"
 backups="${XDG_STATE_HOME:-$HOME/.local/state}/prism/backups"
