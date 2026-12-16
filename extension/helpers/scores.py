@@ -61,6 +61,27 @@ def text(value, limit=80):
     return ' '.join(str(value).split())[:limit]
 
 
+# Only public raster assets from the source itself, without query strings or credentials.
+LOGOS = {
+    'Cricbuzz': r'https://static\.cricbuzz\.com/a/img/v1/0x0/i1/c[1-9][0-9]{0,11}/[a-z0-9-]{1,100}\.jpg',
+    'ESPN': r'https://a\.espncdn\.com/i/teamlogos/soccer/500(?:-dark)?/[0-9]{1,12}\.png',
+    'CricketData': r'https://h\.cricapi\.com/img/teams/[a-zA-Z0-9_-]{1,120}\.(?:png|webp|jpg)',
+    'API-Football': r'https://media\.api-sports\.io/football/teams/[0-9]{1,12}\.png'
+}
+
+
+def logo_url(source, url):
+    if isinstance(url, str) and source in LOGOS and re.fullmatch(LOGOS[source], url):
+        return url
+    return ''
+
+
+def cricket_logo(team):
+    slug = re.sub('[^a-z0-9]+', '-', text(team.get('teamName') or team.get('name')).lower()).strip('-')
+    image = text(team.get('imageId'), 16)
+    return logo_url('Cricbuzz', f'https://static.cricbuzz.com/a/img/v1/0x0/i1/c{image}/{slug}.jpg')
+
+
 def ordered(rows):
     rank = {'live': 0, 'upcoming': 1, 'final': 2}
     unique = {row['id']: row for row in rows}
@@ -112,7 +133,7 @@ def cricket_info(info):
     for key in ('team1', 'team2'):
         t = info[key]
         name = text(t.get('name') or t.get('teamName'), 44)
-        teams.append(dict(id=identifier(t.get('id') or t.get('teamId')), name=name,
+        teams.append(dict(id=identifier(t.get('id') or t.get('teamId')), name=name, logo=cricket_logo(t),
                           code=text(t.get('shortName') or t.get('teamSName') or name, 9)))
     return dict(id=identifier(info['matchId']), teams=teams, state=phase,
                 start=timestamp(info.get('matchStartTimestamp') or info.get('startDate')),
@@ -134,6 +155,22 @@ def cricket(html, match):
     result = cricket_info(next(objects(data, 'matchHeader')))
     if result['id'] != match:
         raise ValueError('Wrong match')
+    # The score header often omits the image ID. Find it by team ID in the
+    # fixture records embedded in this same page, even if team order differs.
+    missing = {t['id']: t for t in result['teams'] if not t['logo']}
+    if missing:
+        for item in objects(data, 'matchInfo'):
+            for side in ('team1', 'team2'):
+                team = item.get(side)
+                if not isinstance(team, dict):
+                    continue
+                key = str(team.get('teamId'))
+                if key in missing and team.get('imageId'):
+                    logo = cricket_logo(team)
+                    if logo:
+                        missing.pop(key)['logo'] = logo
+            if not missing:
+                break
     mini = next(objects(data, 'miniscore'), {})
     details = mini.get('matchScoreDetails') or {}
     innings = []
@@ -176,7 +213,14 @@ def football_info(header):
     for c in sorted(game['competitors'], key=lambda c: c['homeAway'] != 'home'):
         t = c['team']
         name = text(t['displayName'], 44)
-        teams.append(dict(id=identifier(t['id']), code=text(t.get('abbreviation') or name, 9),
+        logo = logo_url('ESPN', t.get('logo'))
+        images = t.get('logos')
+        for image in images if isinstance(images, list) else []:
+            if logo:
+                break
+            if isinstance(image, dict):
+                logo = logo_url('ESPN', image.get('href'))
+        teams.append(dict(id=identifier(t['id']), logo=logo, code=text(t.get('abbreviation') or name, 9),
                           name=name, score=text(c.get('score'), 3) if state != 'upcoming' else '',
                           penalties=text(c.get('shootoutScore'), 3)))
     if len(teams) != 2:

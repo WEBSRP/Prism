@@ -1,11 +1,11 @@
 {
   "uuid": "prism@local.widgetkit",
   "name": "Prism",
-  "description": "Native desktop widgets for GNOME Shell. Includes music, calendar, reminders, notes, quotes, clock, coding agents and infrastructure monitoring. Opt-in Match Score reads cricket and football scores from Cricbuzz, ESPN or optional CricketData and API-Football accounts. Optional Clipboard History reads clipboard copies after you enable it and keeps up to ten entries in memory.",
+  "description": "Native desktop widgets for GNOME Shell. Includes music, calendar, reminders, notes, quotes, clock, coding agents and infrastructure monitoring. Opt-in Match Score reads cricket and football scores and team logos from Cricbuzz, ESPN or optional CricketData and API-Football accounts. Optional Clipboard History reads clipboard copies after you enable it and keeps up to ten entries in memory.",
   "shell-version": [
     "48"
   ],
   "settings-schema": "org.gnome.shell.extensions.prism",
-  "version": 16,
+  "version": 17,
   "url": "https://github.com/WEBSRP/Prism"
 }

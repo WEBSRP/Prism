@@ -1,4 +1,8 @@
 # Changelog
+## 0.1.0-19 team logos
+
+Cricket and football cards show team logos next to the names in compact and expanded views. Only the selected match loads images. A local thumbnail cache keeps repeat visits light. Scores remain usable without artwork.
+
 ## 0.1.0-18 manual score refresh
 
 Match Score defaults to a ten-minute interval. Each card can pause automatic updates and fetch once on demand. A relative label tracks the last successful check. Hiding and showing a card preserves its next scheduled check.

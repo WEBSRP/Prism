@@ -48,7 +48,8 @@ export async function verifyFit({engine, area, stage, settings, create, wait, as
       assert(scale >= .80, name + ' unreadable scale ' + scale);
       for (const a of actors(card.actor)) {
         assert(!(a instanceof St.ScrollView), name + ' scrolling container');
-        if (!a.mapped || !(a instanceof St.Button || a instanceof St.Label || a instanceof St.Entry)) continue;
+        if (!a.mapped || !(a instanceof St.Button || a instanceof St.Label || a instanceof St.Entry ||
+            a instanceof St.Icon && a.has_style_class_name('prism-team-logo'))) continue;
         if (a.accessible_name === 'Note text' || a.get_parent() instanceof St.Entry) continue;
         const [x,y] = a.get_transformed_position();
         const [width,height] = a.get_transformed_size();
@@ -80,6 +81,12 @@ export async function verifyFit({engine, area, stage, settings, create, wait, as
           card.position(area);
           card.render();
           check();
+          if (data.teams) {
+            for (const team of data.teams)
+              assert(find(team.name + ' logo')?.mapped, sport + ' missing logo');
+            if (sport === 'cricket' && w === 304)
+              assert(actors(card.actor).some(a => a.text === 'Liam Roy'), 'Compact bowler fits with logos');
+          }
         }
       }
     }

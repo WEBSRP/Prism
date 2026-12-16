@@ -32,6 +32,7 @@ class ScoresWithKeys(unittest.TestCase):
 
     def test_cricket_list_and_innings(self):
         row = dict(id=UUID, teams=['North', 'South'], matchStarted=True, matchEnded=False,
+                   teamInfo=[dict(name='South', img='https://h.cricapi.com/img/teams/23-45.webp')],
                    dateTimeGMT='2026-12-16T08:30:00', score=[dict(r=42, w=0, o=4.6, inning='South Inning 1')])
         response = dict(status='success', data=[row], apikey=TOKEN, info=dict(hitsLimit=100, hitsToday=23))
         self.download.return_value = json.dumps(response), {}
@@ -45,6 +46,7 @@ class ScoresWithKeys(unittest.TestCase):
         self.assertEqual(left, 76)
         self.assertIn('match_info?', self.download.call_args.args[0])
         self.assertEqual(data['teams'][1]['score'], '42/0')
+        self.assertEqual(data['teams'][1]['logo'], row['teamInfo'][0]['img'])
         self.assertEqual(data['teams'][1]['overs'], '5.0')
         self.assertEqual(data['start'], START)
         self.assertNotIn(TOKEN, json.dumps(data))
@@ -58,6 +60,8 @@ class ScoresWithKeys(unittest.TestCase):
                         team=dict(id=1), player=dict(name='Example player'))],
                     lineups=[dict(team=dict(id=2), startXI=[dict(player=dict(name='Keeper', pos='G'))])],
                     statistics=[dict(team=dict(id=i), statistics=[dict(type='Total Shots', value=i)]) for i in [1,2]])
+        logo = 'https://media.api-sports.io/football/teams/1.png'
+        game['teams']['home']['logo'] = logo
         self.download.return_value = json.dumps(dict(response=[game], errors=[])), {'x-ratelimit-requests-remaining':'55'}
         data, left = score_api.api_scores('football', 'api:88', 100, 1)
         self.assertEqual(left, 55)
@@ -65,6 +69,7 @@ class ScoresWithKeys(unittest.TestCase):
         self.assertEqual(url, 'https://v3.football.api-sports.io/fixtures?id=88')
         self.assertEqual(headers, {'x-apisports-key':TOKEN})
         self.assertEqual(data['clock'], "69'")
+        self.assertEqual(data['teams'][0]['logo'], logo)
         self.assertTrue(data['events'][0]['goal'])
         self.assertEqual(data['lineups'][0]['name'], 'Keeper')
         self.assertEqual(data['metrics'], [['Shots', '1', '2']])

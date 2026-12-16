@@ -119,6 +119,15 @@ async function verify() {
       card.scores.follow(games[0].id);
       const match = await result();
       assert(match.id === games[0].id && texts(card.actor).includes(match.teams[0].code), 'Selected game mismatch');
+      if (ARGV.includes('--verify-logos')) {
+        for (let i = 0; i < 140 && card.scores.logos.filter(Boolean).length < 2; i++) await wait(100);
+        card.drawNow();
+        await wait(150);
+        const logos = actors(card.actor).filter(a => a instanceof St.Icon && a.has_style_class_name('prism-team-logo'));
+        assert(logos.length === 2 && logos.every(a => a.mapped && a.gicon instanceof Gio.BytesIcon),
+          sport + ' expected two logos, got ' + logos.length + ' for ' + match.teams.map(t => t.code).join(' v '));
+        print('PASS ' + sport + ' public feed images on both teams');
+      }
       const press = name => {
         actors(card.actor).find(a => a.accessible_name === name).emit('clicked', 1);
         card.drawNow();

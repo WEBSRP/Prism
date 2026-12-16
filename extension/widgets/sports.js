@@ -4,6 +4,7 @@ import { Scope } from '../core/scope.js';
 import { box, button, label } from '../core/ui.js';
 import { options, services, selection, picked } from '../core/scoreSettings.js';
 import { watch } from '../providers/scores.js';
+import { teamLogos } from '../providers/teamLogos.js';
 
 const sports = { cricket: 'Cricket', football: 'Football' };
 function preferred(card, sport) {
@@ -19,7 +20,7 @@ export function start(card, scope, subscribe = watch) {
       const key = sport && JSON.stringify([sport, match, options(card.settings, sport)]);
       const snapshot = key && card.scoreSnapshot?.key === key ? card.scoreSnapshot : null;
       Object.assign(state, {sport, match, key, view: 'Match', changed: null, error: '',
-        data: null, source: '', warning: '', remaining: null, checked: null, alternate: ''}, snapshot);
+        data: null, logos: [], source: '', warning: '', remaining: null, checked: null, alternate: ''}, snapshot);
       state.connect(explicit);
     },
     connect(explicit = false) {
@@ -41,7 +42,14 @@ export function start(card, scope, subscribe = watch) {
               checked: meta.checked ?? Date.now(), alternate: meta.alternate || state.alternate};
             Object.assign(state, result);
             // Keep one match in memory while hidden or browsing other games.
-            if (match) card.scoreSnapshot = result;
+            if (match) {
+              card.scoreSnapshot = result;
+              teamLogos(card, current, source, data.teams, logos => {
+                if (!current.active || card.scoreSnapshot !== result) return;
+                result.logos = state.logos = logos;
+                card.draw();
+              }).catch(() => {}); // A missing badge must never hide the score.
+            }
             if (match && data.id === match && data.start && !card.data.identity)
               card.save(picked(sport, match, data, paused), false);
           }
@@ -177,7 +185,18 @@ function scoreboard(card, data) {
     const active = cricket && data.batting === t.id && data.state === 'live';
     const name = label((active ? '● ' : '') + (card.expanded ? t.name : t.code), 'prism-score-team-name');
     if (active) name.style = 'color:' + card.accent + ';';
-    team.add_child(name);
+    const logo = s.logos[index];
+    if (logo) {
+      const title = box(false, card.frame.tight ? 3 : 5);
+      const size = card.expanded ? 34 : card.frame.tight ? 16 : 21;
+      title.add_child(new St.Icon({
+        gicon: logo, icon_size: size, style_class: 'prism-team-logo',
+        accessible_name: t.name + ' logo', y_align: Clutter.ActorAlign.CENTER
+      }));
+      title.add_child(name);
+      team.add_child(title);
+      if (!card.expanded && !card.frame.tight) team.style = 'padding:3px 5px;';
+    } else team.add_child(name);
     const runs = label(t.score || '–', 'prism-score-number');
     team.add_child(runs);
     if (cricket) team.add_child(label(t.overs ? t.overs + ' ov' : '–', 'prism-score-sub'));
@@ -344,7 +363,7 @@ export function render(card, body) {
   if (!s.sport) {
     body.y_align = Clutter.ActorAlign.CENTER;
     body.add_child(label('Follow a match', 'prism-list-title'));
-    body.add_child(label('Choose a sport to allow score downloads from the sources in Settings.', 'prism-meta', true));
+    body.add_child(label('Choose a sport to allow scores and team logos from your selected sources.', 'prism-meta', true));
     body.add_child(tabs(sports, '', sport => s.browse(sport)));
     return;
   }

@@ -2,6 +2,7 @@
 The project root is this checkout. Its machine-specific path is kept in the Git-ignored docs/checkout.local.md. The 0.1.0 packages are candidates for real-session testing.
 
 ## Implemented
+- Version 17 adds team logos to compact and expanded cricket and football cards. A short-lived image helper fetches only the selected teams, checks provider URLs and raster dimensions, and caches up to 64 thumbnails. Missing artwork leaves team labels intact.
 - Version 16 adds persistent per-card pause, one-time refresh, a relative last-success time and a ten-minute default for Match Score. Hidden cards retain their match in memory and resume on the original deadline. Explicit custom intervals are preserved.
 - Version 15 adds optional CricketData and API-Football keys in the desktop keyring. The gallery supports replacement, testing, deletion, source order and daily budgets. Automatic fallback matches teams and start time before switching.
 - Version 14 adds Match Score for cricket and football, with a live-first fixture picker, independent selections, innings and player details, key events, team comparisons, lineups and change-driven animations. A global network grant is off by default. Visible cards share in-flight requests and respect power profiles.
@@ -34,7 +35,7 @@ Native tests verified paused refresh on the public cricket and football feeds, c
 
 The isolated GTK and Secret Service test saved, replaced, retrieved and deleted dummy keys for both sports. Fixture tests cover key rejection, rate limits, concurrent quota reservations, provider parsing, fallback in both directions and ambiguous fixtures. Both public feeds passed a live check through the router. Authenticated live requests still require personal keys and remain unverified.
 
-The optional native live test fetched 57 cricket and 53 football fixtures on 16 December 2026 and rendered an in-progress match for each. Fixture tests cover picking, switching, match persistence, offline status, cancellation and score transitions. Coverage and delays vary by provider. The public responses can change. Physical desktop animation smoothness and incremental resource use for long matches remain unmeasured.
+The native live test on 16 December 2026 loaded 55 cricket and 53 football fixtures and displayed both team logos for a live match in each sport. Keyed provider logos were tested with fixtures only. Fixture tests cover picking, switching, match persistence, offline status, cancellation and score transitions. Coverage and delays vary by provider. The public responses can change. Physical desktop animation smoothness and incremental resource use for long matches remain unmeasured.
 
 The native sizing suite checks 135 layouts and navigation states, including 208 × 176, the three presets, narrow and wide custom dimensions, edit mode, larger text and expanded cards. Run `./scripts/test-native.sh --fit` for the measurements. It checks control bounds, clipboard and quote page navigation, note cursor visibility and calendar event creation. An isolated GNOME test copied the tenth clipboard entry using page arrows. Physical high-DPI and mixed-scale monitors, every font and every locale have not been tested. Compact labels can abbreviate long titles.
 

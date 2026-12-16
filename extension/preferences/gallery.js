@@ -192,6 +192,7 @@ export function fillGallery(win, s, extensionPath, setupStatus) {
   toggle(integrations, 'Read local agent hook activity', s.get_boolean('agents-enabled'), v => s.set_boolean('agents-enabled', v));
   const scores = toggle(integrations, 'Allow Match Score downloads', s.get_boolean('scores-enabled'),
     v => s.set_boolean('scores-enabled', v));
+  scores.subtitle = 'Fetch scores and team logos from your selected providers';
   action(integrations, 'Match Score sources', () => scoreSources(win, s, extensionPath),
     'Choose providers and manage CricketData and API-Football keys', 'dialog-password-symbolic');
   const scoresChanged = s.connect('changed::scores-enabled', () => scores.active = s.get_boolean('scores-enabled'));

@@ -1,3 +1,6 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import { teamLogos } from '../extension/providers/teamLogos.js';
 import { Scope } from '../extension/core/scope.js';
 // Synthetic games only for the isolated native test stage.
 export const cricket = {
@@ -17,12 +20,37 @@ export const football = {
   metrics:[['Possession','57%','43%'],['Shots','12','8'],['On target','7','3'],['Corners','3','4'],['Saves','2','5']],
   lineups:[{team:'NCT',name:'Leo Hill',position:'GK',change:''}]
 };
+// Original emblems for the fictional teams in the documentation preview.
+const emblems = [
+  '<circle cx="32" cy="32" r="31" fill="#ffa45c"/><circle cx="32" cy="32" r="26" fill="#1e3157"/><path d="M28 8 13 37h15zm4 3v26h18zM9 41h46l-8 8H17z" fill="#ffe5a7"/>',
+  '<path fill="#5ce1de" d="M32 1 61 12v15Q61 51 32 63 3 51 3 27V12Z"/><path fill="#1a447a" d="m32 6 24 9v12q0 20-24 30Q8 47 8 27V15Z"/><path fill="#89fcfb" d="m10 33 14-18 10 11 6-6 14 13zM14 38q9-6 18-1t18-1v6q-9 6-18 1t-18 1z"/>',
+  '<path fill="#ffdf88" d="M4 5h56v32L32 63 4 37Z"/><path fill="#bc3440" d="M9 10h46v25L32 56 9 35Z"/><path fill="#fff5db" d="M15 16h8l18 16V16h8v20l-6 6-20-16v16l-8-7z"/>',
+  '<circle cx="32" cy="32" r="31" fill="#a8c5ff"/><circle cx="32" cy="32" r="26" fill="#424ca4"/><path fill="#fff3c1" d="m32 7 6 17h18L41 35l6 18-15-11-15 11 6-18L8 24h18z"/>'
+].map(mark => Gio.BytesIcon.new(new GLib.Bytes(new TextEncoder().encode(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">' + mark + '</svg>'))));
+
 export function fixture(card, sport, data) {
+  card.scores.logos = sport === 'cricket' ? emblems.slice(0, 2) : emblems.slice(2);
   Object.assign(card.scores, {sport, match:data.id || '', data, checked:Date.now() - 180000, paused: sport === 'football'});
   card.draw();
 }
 
 export async function checkScores(card, actors, texts, assert, wait) {
+  const iconScope = new Scope();
+  const pair = [{logo:'fixture-home'}, {logo:'fixture-away'}];
+  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  let reads = 0, result;
+  const read = async () => { reads++; return [pixel, '']; };
+  const receive = icons => result = icons;
+  await teamLogos(card, iconScope, 'ESPN', pair, receive, read);
+  assert(result[0] instanceof Gio.BytesIcon && !result[1], 'Independent missing team logo');
+  await teamLogos(card, iconScope, 'ESPN', pair.slice().reverse(), receive, read);
+  assert(reads === 1 && !result[0] && result[1], 'Cache follows team URL, not home or away');
+  await teamLogos(card, iconScope, 'ESPN', [{logo:'late'}, {}], receive, async () => {
+    iconScope.close();
+    return [pixel, ''];
+  });
+  assert(!result[0], 'No late logo after suspension');
   const settings = card.settings;
   const feeds = [];
   global.stage.show();

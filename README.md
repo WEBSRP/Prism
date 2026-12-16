@@ -2,7 +2,7 @@
 
 Interactive Linux desktop widgets for **GNOME Shell 48 on Wayland**. Prism draws directly above the wallpaper and below application windows. A native GTK4 and Libadwaita gallery manages the layout, themes and integrations.
 
-**New in Prism 16** — [Match Score](#match-score) brings cricket and football to your desktop. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
+**New in Prism 17** — [Match Score](#match-score) shows team logos alongside cricket and football scores. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
 
 ![Prism on a native GNOME test stage with eight widgets](docs/prism-preview.png)
 
@@ -53,11 +53,13 @@ All ten desktop widgets fit their contents without scrollbars. Resize a card fro
 
 ### Match Score
 
-Choose **Gallery → Add Match Score**, then select **Cricket** or **Football** on the desktop to allow score downloads. Live games appear first. Use the header arrows for more fixtures. Select a match to remember it. Use the list icon to switch, or **Duplicate** to follow a second game independently.
+Choose **Gallery → Add Match Score**, then select **Cricket** or **Football** on the desktop to allow scores and team logos. Live games appear first. Use the header arrows for more fixtures. Select a match to remember it. Use the list icon to switch, or **Duplicate** to follow a second game independently.
 
 ![Native Match Score cards showing example cricket and football games in compact and expanded views](docs/scores-preview.png)
 
-*The preview uses fictional games from the test suite.*
+*The preview uses fictional teams and original example logos.*
+
+Prism loads logos only for the selected match and caches small copies locally. Team names and scores stay visible if the provider has no logo or the optional `python3-pil` package is missing. Logo downloads use public image servers without your API key or extra score requests.
 
 - **Cricket** shows runs, wickets, overs, the current innings, the striker marked with an asterisk, the second batter and bowler figures. Recent balls highlight boundaries and wickets. Expand for rates and innings totals.
 - **Football** shows the reported match clock and latest player event. Expand for comparative stats, the event timeline and lineups with substitutions. Availability depends on the competition.

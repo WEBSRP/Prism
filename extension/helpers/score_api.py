@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from score_keys import ScoreError, keyring
 from score_quota import reserve, report
-from scores import download, identifier, ordered, overs, text, timestamp
+from scores import download, identifier, logo_url, ordered, overs, text, timestamp
 
 
 def api_id(sport, value):
@@ -22,8 +22,9 @@ def cricket_match(game):
     names = game['teams']
     if len(names) != 2:
         raise ValueError('Invalid teams')
-    codes = {t['name']: t.get('shortname') for t in game.get('teamInfo') or []}
-    teams = [dict(id=str(i), name=text(name, 44), code=text(codes.get(name) or name, 9))
+    info = {t['name']: t for t in game.get('teamInfo') or []}
+    teams = [dict(id=str(i), name=text(name, 44), code=text(info.get(name, {}).get('shortname') or name, 9),
+                  logo=logo_url('CricketData', info.get(name, {}).get('img')))
              for i, name in enumerate(names)]
     innings = []
     for i, score in enumerate((game.get('score') or [])[:8], 1):
@@ -65,7 +66,8 @@ def football_match(game):
     for side in ('home', 'away'):
         team = game['teams'][side]
         name = text(team['name'], 44)
-        teams.append(dict(id=identifier(team['id']), name=name, code=text(team.get('code') or name, 12),
+        teams.append(dict(id=identifier(team['id']), name=name, logo=logo_url('API-Football', team.get('logo')),
+                          code=text(team.get('code') or name, 12),
                           score=text((game.get('goals') or {}).get(side), 3),
                           penalties=text(((game.get('score') or {}).get('penalty') or {}).get(side), 3)))
     codes = {team['id']: team['code'] for team in teams}
