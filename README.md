@@ -20,7 +20,7 @@ Music adds neon bars with a soft glow that adapts to light and dark backgrounds.
 | Music | Control MPRIS players, view artwork and adjust system audio |
 | Calendar | Browse dates and view local events alongside the GNOME calendar cache |
 | Clipboard | Reuse the last ten distinct copies, preserve code formatting and mask confidential entries |
-| Sticky note | Write and autosave a multiline note locally |
+| Sticky note | Write and autosave a multiline note locally, clear it or undo a clear |
 | Quotes | Shuffle offline quotes or add your own |
 | Coding agents | Follow local session updates from seven opt-in agent integrations |
 | Infrastructure | Check local resources and configured SSH, Docker, HTTP, WireGuard and AWS targets |
@@ -126,7 +126,7 @@ Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspen
 - During a three-finger workspace swipe, widgets move with each desktop. Keep **Workspace** at **−1** to show a widget on every workspace. A specific workspace number keeps it on that desktop, including during the animation.
 - **Desktop** provides size, position, monitor, workspace and appearance editors. Entries with an apply button commit when applied. The desktop and appearance preview update after each change.
 - Use **Desktop → Portable configuration** to export or restore local content, appearances and geometry together. The separate layout export contains only widget placement and style.
-- **Sticky note** lets you type directly on the desktop. Enter starts a new line. Scroll over the card to read a long note, or click inside and press **PgUp** or **PgDn**. Scrolling leaves the insertion point in place. Typing brings it back into view. The note saves locally after a short pause and when leaving the editor. Each note holds up to 4,096 characters. Duplicate a note to make an independent copy. Portable configuration includes the note text.
+- **Sticky note** lets you type directly on the desktop. Enter starts a new line. Scroll over the card to read a long note, or click inside and press **PgUp** or **PgDn**. Scrolling leaves the insertion point in place. Typing brings it back into view. The note saves locally after a short pause and when leaving the editor. Click **Clear** in the header to empty just that note and save immediately. The button switches to **Undo** until you type again or the widget is hidden. Each note holds up to 4,096 characters. Duplicate a note to make an independent copy. Portable configuration includes the note text.
 - **Music** discovers MPRIS players. Start playback in a compatible player. Play resumes a paused session. If the session ends, Prism keeps the last observed song and asks before opening the player. The player controls which track resumes. Expand for repeat, shuffle and seeking. Open **⋯** for player volume, player selection, queue, lyrics or forgetting a saved song. The speaker button opens system output controls. HTTPS artwork requires permission in Settings. The optional Performance-mode visualizer follows the player’s play/pause status. Its preset pattern stays still when paused or when reduced motion is enabled. It needs no microphone or audio samples.
 
 ![Neon music bars on Vibrant, Light and OLED cards with sample playback data](docs/music-preview.png)

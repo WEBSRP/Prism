@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+
+Sticky note now has a **Clear** button in the header. Click **Undo** to restore the text before typing again or hiding the widget.
+
 ## 0.1.0-22 sticky note scrolling
 
 Use the mouse wheel or a vertical touchpad gesture over a note. Press Page Up or Page Down while the note has focus. Scrolling keeps the same text buffer and cursor, with no arrows or visible scrollbar.

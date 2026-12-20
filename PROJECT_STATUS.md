@@ -2,6 +2,7 @@
 The project root is this checkout. Its machine-specific path is kept in the Git-ignored docs/checkout.local.md. The 0.1.0 packages are candidates for real-session testing.
 
 ## Implemented
+- Sticky note has a **Clear** button in both compact and expanded headers. Clearing saves immediately and returns focus to the editor. **Undo** restores the latest draft, including unsaved edits. The widget drops its in-memory copy on the next edit or suspension.
 - Version 20 replaces note page arrows with vertical wheel and touchpad scrolling and focused Page Up and Page Down keys. Each card keeps its own scroll offset in memory. The compact and expanded editors have no visible scrollbar.
 - Version 19 adds a neon spectrum and a soft glow to the music bars. The palette adapts to the lower gradient color. Reproduce the three-theme preview with `./scripts/test-native.sh --capture --music-preview --preview-only`.
 - Version 18 removes audio recording from Music. Optional preset bars use only native scale transitions driven by MPRIS playback state. A new preference preserves the previous opt-in while retiring the output-capture switch.
@@ -34,6 +35,8 @@ The project root is this checkout. Its machine-specific path is kept in the Git-
 The GNOME review build is a candidate for maintainer review. It declares clipboard access, includes the settings schema and omits the optional admin installer. The bundled Python helpers and integration marks still need review against GNOME Extensions requirements. See [publishing](docs/publishing.md).
 
 ## Verification and open issues
+Native tests verified that clearing one note preserves other notes, undo survives a redraw and cleared text stays gone after suspension. A private GNOME 48 session verified Clear and Undo on a scrolled note and typing immediately after clearing a compact note. The live desktop was not tested.
+
 The private GNOME 48 session tested virtual wheel and smooth scrolling, Page Up and Page Down, focus, cursor tracking, boundaries, expansion and multiline autosave. Physical touchpad sensitivity and high-resolution mouse wheels remain unverified.
 
 The native music fixture covers preset animation, pausing, stopping, hiding, remapping, reduced motion and Eco. Inspect the animation on the test stage with `./scripts/test-native.sh --capture --fixtures --music-bars --preview-only`. The standalone gallery test exercises the switch and migration. Physical desktop verification of the updated player after sign-in is pending.

@@ -278,6 +278,13 @@ async function run() {
   assert(expandedEditor.translation_y > beforeScroll, 'Wheel over header scrolls without editor focus');
   await pressKey(Clutter.KEY_Page_Up);
   assert(expandedEditor.translation_y > beforeScroll + pageShift, 'Page up on focused expanded card');
+  await click(...await controlPoint(note, 'Clear note'));
+  assert(note.expanded && expandedEditor.get_text() === '' && note.data.text === '' &&
+    expandedEditor.translation_y === 0 && expandedEditor.contains(global.stage.key_focus),
+    'Clear resets a scrolled note and focuses the expanded editor');
+  await click(...await controlPoint(note, 'Undo clear note'));
+  assert(expandedEditor.get_text() === 'x' + longText && note.data.text === expandedEditor.get_text(),
+    'Undo restores all lines');
   await click(...header(note));
   await sleep(400);
   const compactEditor = control(note.actor, 'Note text');
@@ -289,6 +296,11 @@ async function run() {
   assert(control(note.actor, 'Note text').get_text() === 'a\nb', 'Note survives expansion');
   await click(...header(note));
   await sleep(370);
+  await click(...await controlPoint(note, 'Clear note'));
+  await pressKey(Clutter.KEY_y);
+  await sleep(450);
+  assert(!note.expanded && note.data.text === 'y' && control(note.actor, 'Clear note'),
+    'Typing immediately after a compact clear saves only the new text');
   const music = engine.cards.get('music');
   await click(...await controlPoint(music, 'Speaker controls'));
   await click(...await controlPoint(music, 'Restart audio services'));

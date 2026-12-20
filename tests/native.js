@@ -605,11 +605,30 @@ async function verify() {
       assert(c.data.text === 'First line\nSecond line', 'Pending edit saved on redraw');
       const editor = actors(c.actor).find(a => a instanceof St.Entry);
       assert(editor.get_text() === c.data.text, 'Multiple lines restored');
-      editor.set_text('Save before suspend');
+      const control = name => actors(c.actor).find(a => a.accessible_name === name);
+      store(settings, 'content', 'secondNote', {text: 'Keep this'});
+      editor.set_text('Pending edit\nSecond line');
+      control('Clear note').emit('clicked', 1);
+      assert(editor.get_text() === '' && c.data.text === '' && c.noteDraft === undefined,
+        'Clear immediately replaces the pending autosave');
+      assert(dict(settings, 'content').secondNote.text === 'Keep this', 'Clear affects only this note');
+      c.render();
+      control('Undo clear note').emit('clicked', 1);
+      assert(c.data.text === 'Pending edit\nSecond line' && control('Note text').get_text() === c.data.text,
+        'Undo restores the latest draft after redraw');
+      control('Clear note').emit('clicked', 1);
+      control('Note text').set_text('Save before suspend');
+      assert(control('Clear note') && !control('Undo clear note'), 'Typing discards the previous undo');
       c.suspend();
       assert(c.data.text === 'Save before suspend', 'Edit flushed on suspend');
       await c.resume();
       await wait();
+      control('Clear note').emit('clicked', 1);
+      c.suspend();
+      await c.resume();
+      await wait();
+      assert(control('Note text').get_text() === '' && !control('Clear note').can_focus,
+        'A cleared note stays empty and forgets undo after suspension');
     }
     if (kind === 'reminders') {
       const e = actors(c.actor).find(a => a instanceof St.Entry);

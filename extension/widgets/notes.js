@@ -2,7 +2,12 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { Scope } from '../core/scope.js';
-import { label } from '../core/ui.js';
+import { button, label } from '../core/ui.js';
+
+export function start(card, scope) {
+  // Keep one undo across redraws, only while this note is visible.
+  scope.own(() => { delete card.clearedNote; });
+}
 
 export function render(card, body) {
   const life = new Scope();
@@ -25,6 +30,29 @@ export function render(card, body) {
   if (typeof initial === 'string') note.set_text(initial);
   const status = label('Saved locally', 'prism-meta');
   status.style = 'color:' + card.accent + ';';
+  const clear = button('Clear', () => {
+    const text = note.get_text();
+    if (text) {
+      card.clearedNote = text;
+      note.set_text('');
+    } else if (card.clearedNote) {
+      note.set_text(card.clearedNote);
+    }
+    flush();
+    editor.grab_key_focus();
+  });
+  clear.add_style_class_name('prism-meta');
+  const { header } = card.frame;
+  header.insert_child_at_index(clear, header.get_n_children() - 1);
+  function updateClear(text) {
+    if (text) delete card.clearedNote;
+    const undo = Boolean(card.clearedNote);
+    clear.get_child().text = undo ? 'Undo' : 'Clear';
+    clear.accessible_name = undo ? 'Undo clear note' : 'Clear note';
+    clear.can_focus = Boolean(text) || undo;
+    clear.opacity = clear.can_focus ? 255 : 100;
+  }
+  updateClear(note.get_text());
   let pending;
   function cancel() {
     if (!pending) return;
@@ -49,6 +77,7 @@ export function render(card, body) {
   editor.connect('text-changed', () => {
     cancel();
     card.noteDraft = note.get_text();
+    updateClear(card.noteDraft);
     status.text = 'Editing…';
     pending = life.later(400, () => {
       pending = null;
