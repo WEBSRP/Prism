@@ -2,6 +2,7 @@ import St from 'gi://St';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -428,8 +429,40 @@ export class Engine {
   history(redo) {
     this.layoutHistory.apply(redo);
   }
+  launchSpotify(desktop) {
+    const ids = ['com.spotify.Client.desktop', 'spotify.desktop', 'spotify_spotify.desktop'];
+    const preferred = desktop?.replace(/\.desktop$/, '') + '.desktop';
+    const apps = Shell.AppSystem.get_default();
+    const app = (ids.includes(preferred) && apps.lookup_app(preferred)) ||
+      ids.map(id => apps.lookup_app(id)).find(Boolean);
+    if (!app) throw Error('Spotify is not installed');
+    if (app.state !== Shell.AppState.STOPPED || this.spotifyLaunch?.active) return;
+
+    // Watch only the first normal window of the app we just launched. MPRIS
+    // may become available before the window, so the two waits are independent.
+    const launch = this.spotifyLaunch = new Scope();
+    launch.later(15000, () => launch.close());
+    launch.on(global.window_manager, 'map', (_wm, actor) => {
+      const window = actor.meta_window;
+      if (window.get_window_type() !== Meta.WindowType.NORMAL || window.get_transient_for()) return;
+      if (Shell.WindowTracker.get_default().get_window_app(window) !== app &&
+          window.get_sandboxed_app_id() !== 'com.spotify.Client') return;
+      if (!window.can_minimize()) return;
+      Main.wm.skipNextEffect(actor);
+      window.minimize();
+      launch.close();
+    });
+    try {
+      if (!app.launch(global.get_current_time(), -1, Shell.AppLaunchGpu.APP_PREF))
+        throw Error('Could not start Spotify');
+    } catch (error) {
+      launch.close();
+      throw error;
+    }
+  }
   destroy() {
     this.end(false);
+    this.spotifyLaunch?.close();
     this.wallScope?.close();
     this.watchers?.close();
     this.scope.close();

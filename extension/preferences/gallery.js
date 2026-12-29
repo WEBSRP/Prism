@@ -177,7 +177,7 @@ export function fillGallery(win, s, extensionPath, setupStatus) {
   choice(visual, 'Global theme', themes, s.get_string('theme'), v => s.set_string('theme', v));
   toggle(visual, 'Tint vibrant gradients from local wallpaper', s.get_boolean('wallpaper-tint'), v => s.set_boolean('wallpaper-tint', v));
   const bars = toggle(visual, 'Music visualizer', s.get_boolean('music-bars'), v => s.set_boolean('music-bars', v));
-  bars.subtitle = 'Preset animation during playback in Performance mode. No microphone or audio capture.';
+  bars.subtitle = 'Bars move with the track and playback position in Performance mode. No audio capture.';
   const power = group(settings, 'Running mode',
     'Performance when plugged in or at 50% and above. Balanced at 30–49% and Eco below 30%. Below 10%, widgets and monitoring pause after one minute until power returns or charge recovers.');
   const automatic = toggle(power, 'Automatic power switching', s.get_boolean('automatic-power'),

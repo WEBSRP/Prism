@@ -29,6 +29,13 @@ fixture="$XDG_DATA_HOME/gnome-shell/extensions/pointer-test@prism.local"
 mkdir -p "$fixture"
 cp "$root/tests/clipboard.js" "$root/tests/workspaces.js" "$root/tests/cover.js" "$fixture/"
 cp "$root/tests/pointer.js" "$fixture/extension.js"
+mkdir -p "$XDG_DATA_HOME/applications"
+cat > "$XDG_DATA_HOME/applications/com.spotify.Client.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Prism test player
+Exec=gjs -m "$root/tests/spotify.js"
+EOF
 echo '{"uuid":"pointer-test@prism.local","name":"Prism pointer test","description":"Isolated input checks","shell-version":["48"]}' > "$fixture/metadata.json"
 log="$root/dist/session-smoke.log"
 if ! dbus-run-session -- bash -eu -o pipefail -c '
@@ -80,4 +87,4 @@ if grep -Fq 'clutter_input_focus_is_focused (focus)' "$log"; then
 fi
 cp "$XDG_RUNTIME_DIR/prism-swipe.png" "$root/dist/workspace-swipe.png"
 cp "$XDG_RUNTIME_DIR/prism-covered.png" "$root/dist/workspace-covered.png"
-echo 'PASS Clipboard, Clock, reminder input, workspace transitions, gallery activation, repeated clicks, drag, sticky note typing, clear and undo, wheel, smooth scrolling, Page Up and Page Down, audio and player prompts, two GNOME Shell enable/disable cycles'
+echo 'PASS Clipboard, Clock, reminder input, workspace transitions, gallery activation, repeated clicks, drag, sticky note typing, clear and undo, wheel, smooth scrolling, Page Up and Page Down, audio and player prompts, background Spotify playback with a silent fixture, two GNOME Shell enable/disable cycles'

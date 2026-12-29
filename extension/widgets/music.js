@@ -47,6 +47,7 @@ export function start(card, scope) {
   card.media = watch(scope, players => {
     card.players = players;
     card.queue = null;
+    resumeSpotify(card);
     card.draw();
   });
   scope.own(() => {
@@ -57,8 +58,47 @@ export function start(card, scope) {
     card.musicPanel = null;
     card.speakers = false;
     card.openPrompt = null;
+    card.spotifyStart = null;
   });
 }
+const isSpotify = name => /^org\.mpris\.MediaPlayer2\.spotify(?:\.|$)/i.test(name);
+
+function finishStart(card, message) {
+  const request = card.spotifyStart;
+  if (!request) return;
+  card.spotifyStart = null;
+  if (card.scope.cleanups.delete(request.timeout)) request.timeout();
+  if (message) card.message(message);
+  card.draw();
+}
+
+function resumeSpotify(card) {
+  const request = card.spotifyStart;
+  if (!request) return;
+  const [name, player] = [...card.players].find(([bus]) => bus === request.name) ||
+    [...card.players].find(([bus]) => isSpotify(bus)) || [];
+  if (!player) return;
+  if (player.PlaybackStatus === 'Playing') return finishStart(card);
+  if (request.sent || player.CanControl === false || player.CanPlay === false) return;
+  request.sent = true;
+  card.media.invoke(name, 'Play').catch(() => {
+    if (card.spotifyStart === request) finishStart(card, 'Spotify declined playback');
+  });
+}
+
+function startSpotify(card, track) {
+  if (card.spotifyStart) return;
+  const timeout = card.scope.later(15000, () =>
+    finishStart(card, 'Spotify could not resume. Check your sign-in and playback queue.'));
+  card.spotifyStart = {name: track.name, timeout, sent: false};
+  try {
+    if (![...card.players.keys()].some(isSpotify)) card.engine.launchSpotify(track.desktop);
+    resumeSpotify(card);
+  } catch {
+    finishStart(card, 'Could not start Spotify');
+  }
+}
+
 function selected(card) {
   const players = [...(card.players || [])];
   const { source, lastTrack } = card.data;
@@ -118,6 +158,11 @@ export function header(card, row, title) {
   }, card.speakers ? 'go-previous-symbolic' : 'audio-volume-high-symbolic'));
 }
 function requestOpen(card, track) {
+  if (isSpotify(track.name) && card.data.spotifyBackground !== false) {
+    card.openPrompt = {track, background: true};
+    card.draw();
+    return;
+  }
   const id = playerName(track.name);
   const candidates = [track.desktop, id];
   if (id.toLowerCase() === 'spotify') candidates.push('com.spotify.Client');
@@ -128,7 +173,7 @@ function requestOpen(card, track) {
   card.draw();
 }
 function prompt(card, body) {
-  const { track, app } = card.openPrompt;
+  const { track, app, background } = card.openPrompt;
   const running = card.players?.has(track.name);
   const name = app?.get_name() || track.identity;
   const cancel = () => {
@@ -136,12 +181,14 @@ function prompt(card, body) {
     card.draw();
   };
   body.add_child(label(track.title, 'prism-track'));
-  body.add_child(label(running || app ? 'Open ' + name + '? Resume playback in the player.' :
+  body.add_child(label(background ? 'Resume Spotify in the background?' :
+    running || app ? 'Open ' + name + '? Resume playback in the player.' :
     'Open ' + name + ' manually to continue playback.', '', true));
   const choices = box();
   choices.add_child(button('Cancel', cancel));
-  if (running || app) choices.add_child(button('Open player', async () => {
+  if (background || running || app) choices.add_child(button('Open player', async () => {
     cancel();
+    if (background) return startSpotify(card, track);
     try {
       if (running) await card.media.invoke(track.name, 'Raise');
       else app.activate();
@@ -197,6 +244,11 @@ function record(card, playing, size) {
 }
 
 export function render(card, body) {
+  if (card.spotifyStart) {
+    body.add_child(label('Starting Spotify…', 'prism-track'));
+    body.add_child(button('Cancel', () => finishStart(card)));
+    return;
+  }
   const [name, p] = selected(card);
   const meta = p?.Metadata || {};
   const playing = p?.PlaybackStatus === 'Playing';
@@ -262,13 +314,22 @@ export function render(card, body) {
     control('Next', 'media-skip-forward-symbolic', p.CanGoNext, () => invoke('Next'));
   }
   if (hasControls) body.add_child(controls);
-  if (!small && name && !last && card.profile === 'Performance' && card.settings.get_boolean('music-bars'))
-    body.add_child(musicBars(card.gradientEnd, card.motion, playing));
-  if (!card.expanded) return;
   if (!name || last) return;
   const length = meta['mpris:length'];
+  const stamp = p.stamp ?? GLib.get_monotonic_time();
+  const playbackTime = () => {
+    const elapsed = playing ? (GLib.get_monotonic_time() - stamp) * (p.Rate ?? 1) : 0;
+    return Math.max(0, (p.Position ?? 0) + elapsed);
+  };
+  if (!small && card.profile === 'Performance' && card.settings.get_boolean('music-bars')) {
+    const track = [clean(meta['mpris:trackid']), clean(meta['xesam:title']), artist(meta)].join('/');
+    // Some players omit Position. Keep their animation continuous across redraws.
+    const barTime = playing && !Number.isFinite(p.Position) ? GLib.get_monotonic_time : playbackTime;
+    body.add_child(musicBars(card.gradientEnd, card.motion, playing, track, barTime));
+  }
+  if (!card.expanded) return;
   if (length > 0) {
-    const position = () => Math.min(length, Math.max(0, (p.Position || 0) + (playing ? (GLib.get_monotonic_time() - p.stamp) * (p.Rate ?? 1) : 0)));
+    const position = () => Math.min(length, playbackTime());
     const elapsed = label(clock(position()) + '   /   ' + clock(length));
     body.add_child(elapsed);
     const life = new Scope();
@@ -314,7 +375,8 @@ export function render(card, body) {
     if (playing) life.later(1000, tick);
   }
   const transport = box(false, 6);
-  const open = button('Open player', () => invoke('Raise'));
+  const background = isSpotify(name) && card.data.spotifyBackground !== false;
+  const open = button('Open player', () => invoke(background ? 'Play' : 'Raise'));
   open.x_expand = true;
   transport.add_child(open);
   if (p.CanControl && typeof p.Shuffle === 'boolean')

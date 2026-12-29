@@ -2,9 +2,11 @@
 The project root is this checkout. Its machine-specific path is kept in the Git-ignored docs/checkout.local.md. The 0.1.0 packages are candidates for real-session testing.
 
 ## Implemented
+- **Open player** defaults to background playback for Spotify. A per-widget preference restores window activation. New Spotify launches have a one-shot window minimize handler and a bounded wait for MPRIS playback.
+- The widget editor uses native GTK colour choosers for the surface, gradient end, text, accent, border and shadow. Each swatch can be reset independently. Layouts and presets retain their existing colour format.
 - Sticky note has a **Clear** button in both compact and expanded headers. Clearing saves immediately and returns focus to the editor. **Undo** restores the latest draft, including unsaved edits. The widget drops its in-memory copy on the next edit or suspension.
 - Version 20 replaces note page arrows with vertical wheel and touchpad scrolling and focused Page Up and Page Down keys. Each card keeps its own scroll offset in memory. The compact and expanded editors have no visible scrollbar.
-- Version 19 adds a neon spectrum and a soft glow to the music bars. The palette adapts to the lower gradient color. Reproduce the three-theme preview with `./scripts/test-native.sh --capture --music-preview --preview-only`.
+- Music now uses monochrome bars without glow. Track metadata, playback position and rate drive the motion. A local clock covers players without position data. Reproduce the three-theme preview with `./scripts/test-native.sh --capture --music-preview --preview-only`.
 - Version 18 removes audio recording from Music. Optional preset bars use only native scale transitions driven by MPRIS playback state. A new preference preserves the previous opt-in while retiring the output-capture switch.
 - Version 17 adds team logos to compact and expanded cricket and football cards. A short-lived image helper fetches only the selected teams, checks provider URLs and raster dimensions, and caches up to 64 thumbnails. Missing artwork leaves team labels intact.
 - Version 16 adds persistent per-card pause, one-time refresh, a relative last-success time and a ten-minute default for Match Score. Hidden cards retain their match in memory and resume on the original deadline. Explicit custom intervals are preserved.
@@ -35,11 +37,15 @@ The project root is this checkout. Its machine-specific path is kept in the Git-
 The GNOME review build is a candidate for maintainer review. It declares clipboard access, includes the settings schema and omits the optional admin installer. The bundled Python helpers and integration marks still need review against GNOME Extensions requirements. See [publishing](docs/publishing.md).
 
 ## Verification and open issues
+The isolated GNOME session uses a silent GTK player and a private MPRIS service to test a new Spotify launch, minimized window, widget pause and background resume. GTK and native tests cover preference persistence, opting out and other players. Live Spotify startup, account state and queue restoration remain unverified.
+
+The private GTK gallery test verified all six swatches, theme changes, resets, presets and opacity preservation. It reopened the native accent chooser through the Customize route and checked both cancellation and confirmation. The live GNOME desktop was not tested.
+
 Native tests verified that clearing one note preserves other notes, undo survives a redraw and cleared text stays gone after suspension. A private GNOME 48 session verified Clear and Undo on a scrolled note and typing immediately after clearing a compact note. The live desktop was not tested.
 
 The private GNOME 48 session tested virtual wheel and smooth scrolling, Page Up and Page Down, focus, cursor tracking, boundaries, expansion and multiline autosave. Physical touchpad sensitivity and high-resolution mouse wheels remain unverified.
 
-The native music fixture covers preset animation, pausing, stopping, hiding, remapping, reduced motion and Eco. Inspect the animation on the test stage with `./scripts/test-native.sh --capture --fixtures --music-bars --preview-only`. The standalone gallery test exercises the switch and migration. Physical desktop verification of the updated player after sign-in is pending.
+The native music fixture checks motion with and without position data, seeking in both directions, track changes, theme contrast, pausing, stopping, hiding, remapping, reduced motion and Eco. Inspect the animation on the test stage with `./scripts/test-native.sh --capture --fixtures --music-bars --preview-only`. The standalone gallery test exercises the switch and migration. Physical desktop verification of the updated player after sign-in is pending.
 
 Native tests verified paused refresh on the public cricket and football feeds, cancellation, local age updates, keeping the timestamp on failed reads, and resuming without another immediate call. GJS tests cover the ten-minute schedule, remaining delay after a workspace change, no automatic retry in manual mode and persistence in a second process. Timing was tested through scheduler checks rather than a multi-hour live run. A real account quota and physical desktop remain untested.
 

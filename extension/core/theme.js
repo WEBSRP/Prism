@@ -26,9 +26,13 @@ export function shadow(s) {
   return '0 ' + Math.ceil(size * .32) + 'px ' + size + 'px -' + Math.ceil(size * .36) +
     'px ' + rgba(s.shadowColor || '#000000', strength / 100);
 }
+export function border(s, foreground, hover = false) {
+  const width = s.border ?? (s.opacity === 0 ? 0 : limits.border[2]);
+  return width + 'px solid ' + rgba(s.borderColor || foreground, hover ? .45 : .15);
+}
 export function cardStyle(kind, theme, s, hover = false) {
   const [bg, end, fg] = palette(kind, theme, s);
   const val = k => s[k] ?? limits[k][2];
   const alpha = backgroundOpacity(s, theme) / 100;
-  return ['background-gradient-direction: vertical', 'background-gradient-start: ' + rgba(bg, alpha), 'background-gradient-end: ' + rgba(end, alpha), 'color: ' + fg, 'border-radius: ' + val('radius') + 'px', 'border: ' + (alpha || s.border !== undefined ? val('border') : 0) + 'px solid ' + rgba(s.borderColor || fg, hover ? .45 : .15), 'font-family: "' + (s.font || 'Cantarell') + '"', 'font-size: ' + val('fontSize') + 'px', 'font-weight: ' + val('weight')].join(';') + ';';
+  return ['background-gradient-direction: vertical', 'background-gradient-start: ' + rgba(bg, alpha), 'background-gradient-end: ' + rgba(end, alpha), 'color: ' + fg, 'border-radius: ' + val('radius') + 'px', 'border: ' + border(s, fg, hover), 'font-family: "' + (s.font || 'Cantarell') + '"', 'font-size: ' + val('fontSize') + 'px', 'font-weight: ' + val('weight')].join(';') + ';';
 }

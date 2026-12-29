@@ -1,7 +1,7 @@
 import { defaultInterval } from '../core/scoreSettings.js';
-import { appearance, catalog, color, dict, limits, mutate, readLayout, sizes, store, themes } from '../core/model.js';
-import { action, choice, field, group, spin, subpage, toggle } from './controls.js';
-import { backgroundOpacity } from '../core/theme.js';
+import { appearance, catalog, dict, limits, mutate, readLayout, sizes, store, themes } from '../core/model.js';
+import { action, choice, colorRow, field, group, spin, subpage, toggle } from './controls.js';
+import { backgroundOpacity, palette } from '../core/theme.js';
 import { preview } from './preview.js';
 import { browseQuotes, importQuotes } from './quotes.js';
 import { management } from './management.js';
@@ -21,7 +21,7 @@ export function edit(win, s, id, path) {
   };
   const style = (key, val) => set({
     style: appearance({
-      ...current().style,
+      ...current()?.style,
       [key]: val
     })
   });
@@ -35,22 +35,25 @@ export function edit(win, s, id, path) {
     if (!syncing) style('opacity', v);
   });
   let syncing = false;
-  function syncOpacity() {
-    const saved = current()?.style || {};
-    syncing = true;
-    widgetAlpha.value = saved.widgetOpacity ?? 100;
-    surfaceAlpha.value = backgroundOpacity(saved, s.get_string('theme'));
-    syncing = false;
-  }
-  choice(summary, 'Theme', ['Global', ...themes], item.style.theme || 'Global', v => {
+  const themeNames = ['Global', ...themes];
+  const theme = choice(summary, 'Theme', themeNames, item.style.theme || 'Global', v => {
+    if (syncing) return;
     style('theme', v);
-    syncOpacity();
+    syncAppearance();
   });
   if (item.kind === 'clock') {
     choice(summary, 'Clock face', ['Digital', 'Analog'], item.style.clockFace || 'Digital', v => style('clockFace', v));
     choice(summary, 'Time format', ['System', '12h', '24h'], item.style.clockFormat || 'System', v => style('clockFormat', v));
   }
-  if (item.kind === 'music') choice(summary, 'Player style', ['Vinyl', 'Compact', 'Album artwork', 'Gradient', 'Frosted glass', 'OLED'], item.style.musicStyle || 'Vinyl', v => style('musicStyle', v));
+  if (item.kind === 'music') {
+    choice(summary, 'Player style', ['Vinyl', 'Compact', 'Album artwork', 'Gradient', 'Frosted glass', 'OLED'], item.style.musicStyle || 'Vinyl', v => style('musicStyle', v));
+    const playback = group(page, 'Playback');
+    const background = toggle(playback, 'Play Spotify in the background',
+      dict(s, 'content')[id]?.spotifyBackground !== false, enabled => {
+        if (current()) store(s, 'content', id, {...dict(s, 'content')[id], spotifyBackground: enabled});
+      });
+    background.subtitle = 'Open player resumes Spotify without raising its window. A new Spotify window starts minimized.';
+  }
   if (item.kind === 'quotes') {
     const g = group(page, 'Quote collection', 'Shuffle the offline collection. Play or pause on the widget and tap its interval to change the pace.');
     action(g, 'Browse offline quotes', () => browseQuotes(win, s, id, path), 'Search by quote or author', 'system-search-symbolic');
@@ -78,16 +81,37 @@ export function edit(win, s, id, path) {
   }));
   toggle(geometry, 'Show on desktop', item.style.visible !== false, v => style('visible', v));
   const surface = group(page, 'Surface and typography');
-  for (const [k, title] of Object.entries({
+  const swatches = {};
+  const colorTitles = {
     background: 'Surface colour',
     gradient: 'Gradient end',
     text: 'Text colour',
     accent: 'Accent colour',
     borderColor: 'Border colour',
     shadowColor: 'Shadow colour'
-  })) field(surface, title + ' · #RRGGBB', item.style[k], v => {
-    if (!v || color(v)) style(k, v);else info('Enter a six-digit hex colour');
-  });
+  };
+  for (const [key, title] of Object.entries(colorTitles)) {
+    swatches[key] = colorRow(surface, title, value => {
+      if (syncing) return;
+      style(key, value);
+      syncAppearance();
+    });
+  }
+  function syncAppearance(saved = current()?.style || {}) {
+    const globalTheme = s.get_string('theme');
+    const [background, gradient, text, accent] = palette(item.kind, globalTheme, saved);
+    const colors = {background, gradient, text, accent,
+      borderColor: saved.borderColor || text,
+      shadowColor: saved.shadowColor || '#000000'
+    };
+    syncing = true;
+    theme.selected = themeNames.indexOf(saved.theme || 'Global');
+    widgetAlpha.value = saved.widgetOpacity ?? 100;
+    surfaceAlpha.value = backgroundOpacity(saved, globalTheme);
+    for (const [key, update] of Object.entries(swatches)) update(colors[key], !!saved[key]);
+    syncing = false;
+  }
+  syncAppearance(item.style);
   field(surface, 'Font family', item.style.font, v => style('font', v));
   const names = {
     radius: 'Corner radius',
@@ -132,14 +156,14 @@ export function edit(win, s, id, path) {
     set({
       style: appearance(preset)
     });
-    syncOpacity();
+    syncAppearance();
     info('Appearance applied');
   });
   action(presets, 'Reset appearance', () => {
     set({
       style: {}
     });
-    syncOpacity();
+    syncAppearance();
     info('Default appearance restored');
   });
   if (item.kind === 'infrastructure') {

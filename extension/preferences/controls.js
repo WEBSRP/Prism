@@ -1,4 +1,5 @@
 import Gtk from 'gi://Gtk?version=4.0';
+import Gdk from 'gi://Gdk?version=4.0';
 import Adw from 'gi://Adw?version=1';
 export function group(page, title, description = '') {
   const g = new Adw.PreferencesGroup({
@@ -59,6 +60,36 @@ export function field(g, title, value, fn) {
   });
   row.connect('apply', () => fn(row.text.trim()));
   g.add(row);
+}
+export function colorRow(g, title, onChange) {
+  const button = new Gtk.ColorDialogButton({
+    dialog: new Gtk.ColorDialog({title, with_alpha: false}),
+    tooltip_text: title,
+    valign: Gtk.Align.CENTER
+  });
+  const reset = new Gtk.Button({
+    icon_name: 'edit-undo-symbolic',
+    tooltip_text: 'Reset ' + title.toLowerCase(),
+    valign: Gtk.Align.CENTER
+  });
+  reset.add_css_class('flat');
+  const row = new Adw.ActionRow({title, activatable_widget: button});
+  row.add_suffix(button);
+  row.add_suffix(reset);
+  g.add(row);
+  reset.connect('clicked', () => onChange(null));
+  button.connect('notify::rgba', () => {
+    const {red, green, blue} = button.rgba;
+    const hex = [red, green, blue].map(channel =>
+      Math.round(channel * 255).toString(16).padStart(2, '0')).join('');
+    onChange('#' + hex);
+  });
+  return (value, custom) => {
+    reset.sensitive = custom;
+    const color = new Gdk.RGBA();
+    color.parse(value);
+    if (!button.rgba.equal(color)) button.rgba = color;
+  };
 }
 export function subpage(win, title) {
   const page = new Adw.PreferencesPage();

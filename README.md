@@ -2,11 +2,9 @@
 
 Interactive Linux desktop widgets for **GNOME Shell 48 on Wayland**. Prism draws directly above the wallpaper and below application windows. A native GTK4 and Libadwaita gallery manages the layout, themes and integrations.
 
-**New in Prism 20** — Scroll Sticky Notes with the mouse wheel, two fingers on a touchpad, or Page Up and Page Down. The editor has no navigation arrows or visible scrollbar.
+[Install Prism](#install-for-your-account) · [Customize colours](#colours-and-opacity) · [Music and Spotify](#music) · [Match Score](#match-score) · [Clipboard](#clipboard)
 
-Music adds neon bars with a soft glow that adapts to light and dark backgrounds. The preset animation never records audio. Find **Music visualizer** in **Settings → Appearance and power**.
-
-[Match Score](#match-score) shows team logos alongside cricket and football scores. Follow a match, pause automatic updates and check the score on demand. Widget expansion and collapse now reverse smoothly if you change direction mid-animation.
+**New on the main branch** — Pick widget colours from native GTK swatches, resume Spotify in the background and watch monochrome bars move with playback. These changes are available when you build from this checkout.
 
 ![Prism on a native GNOME test stage with eight widgets](docs/prism-preview.png)
 
@@ -17,7 +15,7 @@ Music adds neon bars with a soft glow that adapts to light and dark backgrounds.
 | Reminders | Add tasks in place, organize lists, set recurrence and review due items |
 | Match Score | Pick a live cricket or football match and follow scores, players and key events |
 | Clock | Switch between analog and digital time, show the local date and compare UTC |
-| Music | Control MPRIS players, view artwork and adjust system audio |
+| [Music](#music) | Resume Spotify in the background, control MPRIS players and adjust system audio |
 | Calendar | Browse dates and view local events alongside the GNOME calendar cache |
 | Clipboard | Reuse the last ten distinct copies, preserve code formatting and mask confidential entries |
 | Sticky note | Write and autosave a multiline note locally, clear it or undo a clear |
@@ -54,6 +52,28 @@ The installer checks GNOME compatibility, saves the previous installation and ex
 ## Quick controls
 
 All ten desktop widgets fit their contents without scrollbars. Resize a card from the header in **Edit layout**, or right-click and choose **Change size**. Small cards use shorter headings and tighter spacing. Use the header arrows to move through long lists and text. Expand for additional controls. Resizing leaves the underlying entries intact.
+
+### Music
+
+Start playback in Spotify or another player that supports MPRIS. Use the widget to pause, resume or skip tracks. Expand it to seek, shuffle or repeat where supported. Open **⋯** to switch players, adjust player volume, view the queue or lyrics, or forget the last song.
+
+![Music widgets with ivory and charcoal bars on Vibrant, Light and OLED backgrounds](docs/music-preview.png)
+
+#### Background playback for Spotify
+
+**Open player** resumes Spotify in the background by default. If Spotify is closed, click **Play** on the last song and confirm **Open player**. Prism asks GNOME to minimize the new window and waits up to 15 seconds for playback. Spotify chooses which track resumes. If playback stalls, check that you’re signed in and have a track in the queue.
+
+To bring the window forward instead, go to **Desktop → Music → Playback** and turn off **Play Spotify in the background**. Each Music widget has its own setting. Other players keep their usual window behaviour.
+
+#### Music visualizer
+
+Turn on **Settings → Appearance and power → Music visualizer**. In Performance mode, cards with enough space show ivory bars on dark backgrounds and charcoal bars on light ones. The pattern varies by track and follows playback speed and seeks when the player reports its position. It uses no microphone or speaker capture.
+
+Pausing or enabling reduced motion keeps the bars still. If the bars are missing, enlarge the widget and check the [active power profile](#automatic-power-switching).
+
+#### Sound and artwork
+
+Click the **speaker** above the record for system volume and mute. **Restart audio services** requires confirmation and interrupts calls, recording and playback. Use the back arrow to return to Music. To load remote album covers, enable **Settings → Integrations → Download HTTPS album artwork**.
 
 ### Match Score
 
@@ -102,7 +122,15 @@ Type a task and press **Enter** or click **+**. The field stays ready for anothe
 
 Choose **Gallery → Add Clock**. Use the face button to switch between digital and analog. Expand for UTC and a choice of system, 12-hour or 24-hour formatting. The clock reads local system time, updates at minute boundaries and stops its timer while suspended.
 
-### Opacity
+### Colours and opacity
+
+Right-click a widget and choose **Customize → Surface and typography**. You can also open the editor from **Desktop** by selecting the widget.
+
+1. Click the swatch for the surface, gradient end, text, accent, border or shadow.
+2. Pick a colour and confirm to update the preview and widget. Cancel to keep the previous colour.
+3. To restore a single default, click the reset arrow beside that swatch. Other custom colours stay in place.
+
+Existing layouts and saved appearances keep their colours. Changing the theme updates the swatches that still use defaults.
 
 Right-click a widget and choose **Widget opacity** for a preset. For exact values open **Desktop → select a widget → Appearance**. Widget opacity (10–100%) fades the whole card. Background opacity (0–100%) lets the wallpaper show through while text and controls stay legible. Both settings are per instance.
 
@@ -127,11 +155,6 @@ Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspen
 - **Desktop** provides size, position, monitor, workspace and appearance editors. Entries with an apply button commit when applied. The desktop and appearance preview update after each change.
 - Use **Desktop → Portable configuration** to export or restore local content, appearances and geometry together. The separate layout export contains only widget placement and style.
 - **Sticky note** lets you type directly on the desktop. Enter starts a new line. Scroll over the card to read a long note, or click inside and press **PgUp** or **PgDn**. Scrolling leaves the insertion point in place. Typing brings it back into view. The note saves locally after a short pause and when leaving the editor. Click **Clear** in the header to empty just that note and save immediately. The button switches to **Undo** until you type again or the widget is hidden. Each note holds up to 4,096 characters. Duplicate a note to make an independent copy. Portable configuration includes the note text.
-- **Music** discovers MPRIS players. Start playback in a compatible player. Play resumes a paused session. If the session ends, Prism keeps the last observed song and asks before opening the player. The player controls which track resumes. Expand for repeat, shuffle and seeking. Open **⋯** for player volume, player selection, queue, lyrics or forgetting a saved song. The speaker button opens system output controls. HTTPS artwork requires permission in Settings. The optional Performance-mode visualizer follows the player’s play/pause status. Its preset pattern stays still when paused or when reduced motion is enabled. It needs no microphone or audio samples.
-
-![Neon music bars on Vibrant, Light and OLED cards with sample playback data](docs/music-preview.png)
-
-- Click the **speaker** above the record for system volume and mute. **Restart audio services** requires confirmation and interrupts calls, recording and playback. Use the back arrow to return to Music.
 - **Calendar** shows a Monday-first month grid. Select a day for the weekly agenda. Choose **Add event** to create local events, including recurring and all-day events. Open a local event in the system calendar importer to add it to an account. Existing GNOME events come from the date menu's current EDS cache.
 - **Quotes** shuffles the bundled starter collection offline. You can add personal quotes or use a local collection. Click **Pause** to hold a quote, **Play** to resume, or either arrow to browse the shuffled order. The star saves a favourite. Each round visits every entry once. The timer stops when the widget is suspended.
 - Click the **1 min** button to cycle through 5, 15 or 30 seconds, 1, 5 or 15 minutes and 1 hour. Existing custom intervals are preserved. Right-click **Quotes → Customize** to set any interval from 5 seconds to 24 hours. Choose **Browse offline quotes** to search by author or text. Selecting a result shows that quote and pauses playback.
@@ -140,9 +163,10 @@ Plugging in or reaching 10% cancels the countdown or resumes the desktop. Suspen
 
 ## Development and verification
 
-The extension is in [extension/](extension/). The GTK gallery shares layout and appearance models with the desktop. The full test suite needs Node.js for syntax checks and the GNOME 48 Mutter libraries. Gallery and session tests also use a private display, D-Bus, Xvfb and AT-SPI. Build before running the packaged session test.
+The extension is in [extension/](extension/). The GTK gallery shares layout and appearance models with the desktop. The full test suite needs Node.js for syntax checks and the GNOME 48 Mutter libraries. The gallery test exercises the native colour chooser on a private Xvfb display with D-Bus and AT-SPI. The GNOME session test uses a silent test player to check minimized startup and playback controls. Live Spotify sign-in and queue restoration still need a desktop check.
 
 ```sh
+./scripts/build.sh
 ./scripts/test.sh
 ./scripts/test-native.sh --capture
 ./scripts/test-gallery.sh

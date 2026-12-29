@@ -1,6 +1,12 @@
 # Changelog
 ## Unreleased
 
+**Open player** now resumes Spotify in the background by default. Use **Desktop → Music → Playback** to restore the previous window behaviour.
+
+Music now shows a moving, monochrome pattern that varies by track and follows playback position and speed. It uses no audio capture.
+
+Choose widget colours from native GTK swatches in **Customize → Surface and typography**. Reset individual colours and see border changes in the preview.
+
 Sticky note now has a **Clear** button in the header. Click **Undo** to restore the text before typing again or hiding the widget.
 
 ## 0.1.0-22 sticky note scrolling

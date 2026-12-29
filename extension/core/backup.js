@@ -9,7 +9,8 @@ function content(kind, v = {}) {
   if (kind === 'notes') return { text: Array.from(string(v.text, 8192)).slice(0, 4096).join('') };
   if (kind === 'sports') return selection(v);
   if (kind === 'music') return {
-    source: string(v.source, 256)
+    source: string(v.source, 256),
+    spotifyBackground: v.spotifyBackground !== false
   };
   if (kind === 'quotes') return {
     custom: array(v.custom, 100).filter(r => Array.isArray(r) && typeof r[1] === 'string').map(r => ['Personal', string(r[1], 500)]),

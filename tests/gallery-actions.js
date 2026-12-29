@@ -1,5 +1,6 @@
 import Adw from 'gi://Adw?version=1';
 import Gtk from 'gi://Gtk?version=4.0';
+import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -57,6 +58,19 @@ for (let remaining = 2; remaining > 0; remaining--) {
 }
 add.emit('activated');
 if (music().length !== 1) throw Error('Could not add Music after removing the last instance');
+const musicId = music()[0].id;
+settings.set_string('content', JSON.stringify({[musicId]: {lastTrack: {title: 'Test song'}}}));
+find(window, w => w instanceof Adw.ActionRow && w.title === 'Music').emit('activated');
+const background = find(window, w => w instanceof Adw.SwitchRow && w.title === 'Play Spotify in the background');
+if (!background.active) throw Error('Spotify should default to background playback');
+for (const enabled of [false, true]) {
+  background.active = enabled;
+  const data = JSON.parse(settings.get_string('content'))[musicId];
+  if (data.spotifyBackground !== enabled || data.lastTrack.title !== 'Test song')
+    throw Error('Background playback preference lost the last song');
+}
+window.pop_subpage();
+print('PASS Spotify background preference and last song retention');
 const sticky = find(window, w => w instanceof Adw.ActionRow && w.title === 'Add Sticky note');
 sticky.emit('activated');
 const once = layout();
@@ -94,7 +108,10 @@ quoteRow('Add Clock').emit('activated');
 quoteRow('Add Clock').emit('activated');
 const clocks = () => JSON.parse(layout()).items.filter(i => i.kind === 'clock');
 if (clocks().length !== 1) throw Error('Clock add must use duplicate protection');
+settings.set_string('presets', JSON.stringify({Ocean: {theme: 'Dark', accent: '#00A0FF'}}));
+const beforeEdit = layout();
 quoteRow('Clock').emit('activated');
+if (layout() !== beforeEdit) throw Error('Opening the editor changed the layout');
 const opacity = title => find(window, w => w instanceof Adw.SpinRow && w.title === title);
 opacity('Widget opacity (%)').value = 70;
 opacity('Background opacity (%)').value = 0;
@@ -104,8 +121,44 @@ const clockStyle = clocks()[0].style;
 if (clockStyle.opacity !== 0 || clockStyle.widgetOpacity !== 70 || clockStyle.clockFormat !== '12h' ||
   clockStyle.clockFace !== 'Analog' || music()[0].style.widgetOpacity !== undefined)
   throw Error('Clock settings or per-card opacity failed');
-window.pop_subpage();
 print('PASS Clock gallery, independent opacity and face choices');
+
+function color(hex) {
+  const value = new Gdk.RGBA();
+  if (!value.parse(hex)) throw Error('Invalid test colour');
+  return value;
+}
+const swatch = title => find(quoteRow(title), w => w instanceof Gtk.ColorDialogButton);
+const reset = title => find(quoteRow(title), w => w instanceof Gtk.Button && w.icon_name === 'edit-undo-symbolic');
+const theme = find(window, w => w instanceof Adw.ComboRow && w.title === 'Theme');
+theme.selected = 2; // Light
+if (!swatch('Surface colour').rgba.equal(color('#fffcf6')) || reset('Surface colour').sensitive)
+  throw Error('Swatch did not inherit the light theme');
+for (const [key, title, value] of [
+  ['background', 'Surface colour', '#010203'], ['gradient', 'Gradient end', '#445566'],
+  ['text', 'Text colour', '#aabbcc'], ['accent', 'Accent colour', '#ff007f'],
+  ['borderColor', 'Border colour', '#6789ab'], ['shadowColor', 'Shadow colour', '#222233']
+]) {
+  const button = swatch(title);
+  if (button.dialog.with_alpha || reset(title).sensitive) throw Error('Unexpected colour control state for ' + title);
+  button.rgba = color(value);
+  if (clocks()[0].style[key] !== value || !reset(title).sensitive || key in music()[0].style)
+    throw Error('Colour did not save independently for ' + title);
+}
+theme.selected = 3; // Dark
+reset('Border colour').emit('clicked');
+if ('borderColor' in clocks()[0].style || !swatch('Border colour').rgba.equal(color('#aabbcc')) ||
+    !swatch('Surface colour').rgba.equal(color('#010203')) || clocks()[0].style.opacity !== 0 ||
+    clocks()[0].style.widgetOpacity !== 70) throw Error('Colour reset or theme change lost other settings');
+quoteRow('Reset appearance').emit('activated');
+if (Object.keys(clocks()[0].style).length || reset('Text colour').sensitive || theme.selected !== 0)
+  throw Error('Reset appearance left custom colours');
+quoteRow('Ocean').emit('activated');
+if (!swatch('Accent colour').rgba.equal(color('#00a0ff')) || !reset('Accent colour').sensitive ||
+    !swatch('Surface colour').rgba.equal(color('#32323b')) || reset('Surface colour').sensitive ||
+    theme.selected !== 3 || Object.keys(clocks()[0].style).length !== 2) throw Error('Preset colour sync');
+print('PASS six colour choosers, theme inheritance, individual reset and saved appearances');
+window.pop_subpage();
 quoteRow('Quotes').emit('activated');
 const pace = find(window, w => w instanceof Adw.SpinRow && w.title === 'Shuffle interval (seconds)');
 if (pace.value !== 60) throw Error('Default quote interval');
@@ -129,3 +182,35 @@ if (!selected.paused || shuffle(rows, selected.seed, selected.round)[selected.in
 print('PASS Quotes editor interval, browse, search and paused desktop selection');
 window.close();
 print('PASS starter widget, intentional Duplicate, existing copies and re-add after removal');
+
+// Reopen through the desktop Customize route on the private test display.
+settings.set_string('selection', clocks()[0].id);
+const editor = new Adw.PreferencesWindow();
+fillGallery(editor, settings, directory.get_path());
+editor.present();
+const accent = find(editor, w => w instanceof Adw.ActionRow && w.title === 'Accent colour');
+const wait = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+  resolve();
+  return GLib.SOURCE_REMOVE;
+}));
+const chooser = () => Gtk.Window.list_toplevels().find(w => w.visible && w.title === 'Accent colour');
+async function openChooser() {
+  accent.activate();
+  for (let i = 0; i < 50 && !chooser(); i++) await wait(20);
+  if (!chooser()) throw Error('Activating the colour row did not open the chooser');
+  return chooser();
+}
+const beforeDialog = layout();
+const dialog = await openChooser();
+if (!dialog.rgba.equal(color('#00a0ff'))) throw Error('Saved accent missing on reopen');
+dialog.rgba = color('#123456');
+dialog.close();
+await wait(50);
+if (chooser() || layout() !== beforeDialog) throw Error('Cancelling a colour selection changed the layout');
+const confirmed = await openChooser();
+confirmed.rgba = color('#123456');
+confirmed.response(Gtk.ResponseType.OK);
+for (let i = 0; i < 50 && layout() === beforeDialog; i++) await wait(20);
+if (clocks()[0].style.accent !== '#123456') throw Error('Confirming a colour did not save it');
+editor.close();
+print('PASS native colour dialog opens with saved colour, cancels and confirms');

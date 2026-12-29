@@ -1,67 +1,74 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import { rgba } from '../core/theme.js';
 
-// A fixed pattern, independent of any audio device or stream.
-const peaks = [5, 9, 15, 8, 13, 20, 12, 16, 22, 14, 9, 18, 13, 8, 14, 9, 5];
-const periods = [540, 390, 680, 470, 610];
+const count = 23;
+const height = 22;
+const taper = Array.from({length: count}, (_, i) => Math.sin(Math.PI * i / (count - 1)) ** .75);
 
-// Resolve the colors once. Only the bar scale changes during playback.
-function spectrum(colors, intensity) {
-  return colors.map(hex => 'background-color:' + hex + ';border-radius:2px;' +
-    'box-shadow:0 0 6px 0 ' + rgba(hex, intensity) + ';');
+function barColor(background) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16));
+  return .299 * r + .587 * g + .114 * b > 150 ? '#37363c' : '#f3f1ed';
 }
 
-const neon = spectrum([
-  '#4affbc', '#38ffcf', '#27fbee', '#25efff', '#32dbff', '#49c4ff',
-  '#61aaff', '#838eff', '#a77dff', '#c375ff', '#db6eff', '#f564ff',
-  '#ff5ee7', '#ff5bcc', '#ff5aaf', '#ff6696', '#ff7e82'
-], .72);
-const ink = spectrum([
-  '#009863', '#009d82', '#009f9e', '#009db5', '#0096cf', '#0080ef',
-  '#326aff', '#5e51ff', '#813aff', '#9a30fa', '#b31eea', '#c914dc',
-  '#dc0eb8', '#e60898', '#ed0879', '#f11962', '#ec354e'
-], .34);
+// A track always has the same shape at the same playback position, even
+// after a seek or a card redraw. No audio stream or stored samples.
+function trackPhase(track) {
+  let seed = 0;
+  for (const char of track) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0;
+  return (seed % 10007) / 10007 * 2 * Math.PI;
+}
 
-export function musicBars(background, animate, playing) {
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16));
-  const styles = .299 * r + .587 * g + .114 * b > 150 ? ink : neon;
+export function musicBars(background, animate, playing, track, position) {
   const row = new St.BoxLayout({
     style_class: 'prism-music-bars',
     x_align: Clutter.ActorAlign.CENTER,
-    height: 22,
-    opacity: playing ? 255 : 135
+    height,
+    opacity: playing ? 220 : 125
   });
-  for (const [i, height] of peaks.entries()) {
+  const phase = trackPhase(track);
+  const speed = 1 + .17 * Math.sin(phase);
+  const style = 'background-color:' + barColor(background) + ';border-radius:2px;';
+  const bars = [];
+  for (let i = 0; i < count; i++) {
     const bar = new St.Widget({
       y_align: Clutter.ActorAlign.CENTER,
-      width: 4, height,
-      style: styles[i]
+      width: 3, height, style
     });
     bar.set_pivot_point(.5, .5);
     row.add_child(bar);
+    bars.push(bar);
   }
-  // Scale existing rounded actors. No frame callbacks, sampling or layout changes.
-  if (playing && animate) row.connect('notify::mapped', () => {
-    for (const [i, bar] of row.get_children().entries()) {
-      if (!row.mapped) {
-        bar.remove_transition('pulse');
-        continue;
-      }
-      const pulse = new Clutter.PropertyTransition({
-        property_name: 'scale-y',
-        duration: periods[i % periods.length],
-        progress_mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
-        auto_reverse: true,
-        repeat_count: -1
-      });
-      // GJS infers the interval type from its first value. Fractional
-      // endpoints keep both directions continuous instead of rounding to zero.
-      const low = Math.max(.34, 3 / peaks[i]);
-      pulse.set_from(i % 2 ? low : .98);
-      pulse.set_to(i % 2 ? .98 : low);
-      bar.add_transition('pulse', pulse);
+
+  // Two travelling waves and a finer ripple share a tapered outline.
+  // Only the vertical scale changes, keeping layout and controls still.
+  function update(seconds) {
+    const t = seconds * speed + phase;
+    const swell = .86 + .14 * Math.sin(2.3 * t);
+    for (let i = 0; i < count; i++) {
+      const wave = .5 + .24 * Math.sin(i * .69 - t * 7.1) +
+        .16 * Math.sin(i * 1.41 + t * 10.3 + phase) + .10 * Math.sin(i * 2.7 - t * 15.7);
+      bars[i].scale_y = .14 + .86 * taper[i] * swell * wave;
     }
+  }
+  const moving = playing && animate;
+  update(animate ? position() / 1e6 : 0);
+  if (!moving) return row;
+
+  // One frame clock for the entire row, capped at 30 updates per second.
+  const timeline = new Clutter.Timeline({actor: row, duration: 60000, repeat_count: -1});
+  let last = -Infinity;
+  const frame = timeline.connect('new-frame', (_timeline, elapsed) => {
+    if (elapsed >= last && elapsed - last < 33) return;
+    last = elapsed;
+    update(position() / 1e6);
+  });
+  row.connect('notify::mapped', () => {
+    if (row.mapped) timeline.start();
+    else timeline.stop();
+  });
+  row.connect('destroy', () => {
+    timeline.stop();
+    timeline.disconnect(frame);
   });
   return row;
 }

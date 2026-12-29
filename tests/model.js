@@ -224,12 +224,13 @@ test('zero shadow or zero intensity disables shadow', () => shadow({ shadow: 0 }
   shadow({ intensity: 0 }) === 'none' && shadow({ shadowColor: '#ff0000', intensity: 25 }).includes('255,0,0,0.25'));
 s.set_string('layout', JSON.stringify({version: 1, items: [record('notes', 'memo'), record('music', 'media')]}));
 store(s, 'content', 'memo', { text: 'First\nSecond', script: '/ignore' });
-store(s, 'content', 'media', { source: 'test', lastTrack: {title: 'private'} });
+store(s, 'content', 'media', { source: 'test', spotifyBackground: false, lastTrack: {title: 'private'} });
 const exported = exportBackup(s);
 let id = 0;
 const unpacked = decodeBackup(JSON.stringify(exported), () => 'widget' + (++id));
 test('notes survive backups without unknown fields', () => unpacked.data.widget1.text === 'First\nSecond' && !unpacked.data.widget1.script);
 test('local playback history stays out of backups', () => !exported.data.media.lastTrack);
+test('Spotify window preference survives backup', () => unpacked.data.widget2.spotifyBackground === false);
 const audio = new Scope();
 let args;
 await restartAudio(audio, argv => {

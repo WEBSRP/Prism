@@ -3,6 +3,7 @@ import { checkWorkspaces } from './workspaces.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { sleep } from 'resource:///org/gnome/shell/ui/scripting.js';
@@ -315,6 +316,37 @@ async function run() {
   assert(music.openPrompt?.app && !music.expanded, 'Last song resolves an installed app and prompts before launch');
   await click(...await controlPoint(music, 'Cancel'));
   assert(!music.openPrompt, 'Cancel dismisses the launch prompt');
+  const player = Shell.AppSystem.get_default().lookup_app('com.spotify.Client.desktop');
+  assert(player?.get_app_info().get_filename() === GLib.get_user_data_dir() + '/applications/com.spotify.Client.desktop' &&
+    player.get_name() === 'Prism test player', 'Only launch the isolated silent player');
+  music.save({lastTrack: {title: 'Silent fixture', name: 'org.mpris.MediaPlayer2.spotify',
+    desktop: 'com.spotify.Client', identity: 'Spotify'}});
+  await sleep(100);
+  await click(...await controlPoint(music, 'Play'));
+  let visibleFrames = 0;
+  const paint = global.stage.connect('after-paint', () => {
+    const actor = player.get_windows()[0]?.get_compositor_private();
+    if (actor?.mapped && actor.get_paint_opacity() > 0) visibleFrames++;
+  });
+  try {
+    await click(...await controlPoint(music, 'Open player'));
+    await controlPoint(music, 'Pause');
+  } finally {
+    global.stage.disconnect(paint);
+  }
+  const [window] = player.get_windows();
+  assert(window?.minimized && !engine.spotifyLaunch?.active,
+    'New Spotify window starts minimized, got minimized=' + window?.minimized + ', watching=' + engine.spotifyLaunch?.active);
+  assert(!visibleFrames, 'Player window was visible for ' + visibleFrames + ' frames');
+  await click(...await controlPoint(music, 'Pause'));
+  await controlPoint(music, 'Play');
+  await click(...await controlPoint(music, 'Expand'));
+  await sleep(400);
+  await click(...await controlPoint(music, 'Open player'));
+  await controlPoint(music, 'Pause');
+  assert(window.minimized && player.get_windows().length === 1, 'Running player resumes in place');
+  await click(...await controlPoint(music, 'Collapse'));
+  console.log('Prism background Spotify launch, pause and resume passed');
   engine.settings.set_boolean('agents-enabled', true);
   engine.change(items => items.push({kind: 'agents', id: 'agents', x: 10, y: 285}));
   await sleep(260);

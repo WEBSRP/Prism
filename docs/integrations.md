@@ -32,13 +32,17 @@ The session bus is the discovery boundary. Prism subscribes to MPRIS owner, prop
 
 Local artwork uses optional python3-pil. Grant HTTPS artwork access in Settings for remote images. The worker caps input bytes, dimensions and processing time. Thumbnails live under the user cache directory.
 
-**Settings → Appearance and power → Music visualizer** shows a preset neon pattern on music cards with enough space in Performance mode. On light backgrounds the bars use deeper colors and a softer glow. MPRIS playback status starts and stops the animation. The bars are decorative and do not indicate sound levels. Prism opens neither a microphone nor a speaker recording stream. Pausing leaves the bars still. Hiding the card stops all transitions. GNOME’s reduced motion setting is respected.
+**Settings → Appearance and power → Music visualizer** shows ivory or charcoal bars on music cards with enough space in Performance mode. The track ID, title and artist vary the pattern. Prism uses the player’s MPRIS position and rate to advance it between updates. Seeking back restores the shape at that point. For players that omit position, a local clock drives the motion during playback.
+
+The bars are decorative. Prism never samples speaker output or the microphone. One Clutter timeline updates the bar heights while the card is visible and playing. Pausing or enabling reduced motion leaves a still pattern. Hiding the card stops the timeline.
 
 The new `music-bars` setting defaults to off. Opening the updated gallery or loading the extension transfers a previous opt-in and resets the legacy `visualizer` setting. Changing the new switch cannot activate the old recorder in a running GNOME session. Sign out and back in to load the updated extension.
 
 Music keeps one local song snapshot per widget in GSettings. It includes the title, artist, player name, MPRIS bus name and desktop ID. No media URLs are saved in that snapshot. Portable exports exclude it. The user installer backs up the full settings, which can include the snapshot and sticky notes. Treat these backups as private. Artwork can remain visible in the same session. A new login may initially show the generic vinyl. Prism only tracks sessions while the widget is active.
 
-If a player has stopped, Play offers to raise the existing window or activate a locally registered desktop application using its desktop ID. Flatpak Spotify is also recognized. Without a matching application, the prompt asks you to open it manually. Relaunching a browser cannot restore a particular tab or force a specific song to resume.
+**Desktop → Music → Playback → Play Spotify in the background** defaults to on for each widget. **Open player** sends the MPRIS Play command to a running Spotify session and leaves the window alone. From a last-song card, click **Play** and confirm **Open player**. If Spotify is closed, Prism launches its installed desktop entry, asks GNOME to minimize the first matching normal window and waits up to 15 seconds for playback. The widget uses the existing MPRIS subscription. You can cancel the pending playback request. Spotify decides which song resumes and may require sign-in or a queue.
+
+With background playback disabled, or for other players, **Open player** raises the existing window or activates the locally registered application. Without a matching application, the prompt asks you to open it manually. Relaunching a browser cannot restore a particular tab or force a specific song to resume.
 
 The speaker panel uses GNOME Shell’s existing mixer connection to control the default output. Restart requires a separate confirmation. It invokes systemctl with a fixed argument list for the user's pipewire.service, pipewire-pulse.service and wireplumber.service. It never elevates privileges. The client times out after 15 seconds. Systemd can finish an already submitted job even after the client exits.
 
